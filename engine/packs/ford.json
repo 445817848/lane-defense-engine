@@ -1,0 +1,39 @@
+{
+  "id": "ford",
+  "name": "Hold the ford",
+  "story": "A river crossing. Nothing here shoots far: fight at the bank with spears, fire and pits. Shield bearers shrug off sling stones.",
+  "currency": "Grain",
+  "start": 175,
+  "trickle": { "amount": 25, "every": 10 },
+  "ground": ["#8a7c5a", "#94866a"],
+  "defenders": {
+    "trader":   { "name": "Trader",   "cost": 75,  "hp": 60,  "note": "brings 50 grain every 16 s",
+                  "look": { "fill": "#e6a04a", "mark": "T" },
+                  "abilities": [ { "type": "produce", "amount": 50, "every": 16 } ] },
+    "slinger":  { "name": "Slinger",  "cost": 75,  "hp": 60,  "note": "fast, reaches 3 cells",
+                  "look": { "fill": "#58b8a8", "mark": "L" },
+                  "abilities": [ { "type": "shoot", "dmg": 14, "reload": 0.8, "range": 3.5, "shot": { "fill": "#d8d8d8", "size": 4, "shape": "ball" } } ] },
+    "spearman": { "name": "Spearman", "cost": 100, "hp": 300, "note": "blocks and stabs",
+                  "look": { "fill": "#b0b4bc", "mark": "P", "shape": "square" },
+                  "abilities": [ { "type": "melee", "dps": 30, "reach": 1.1 } ] },
+    "firepot":  { "name": "Fire pot", "cost": 150, "hp": 60,  "note": "burns 3 lanes at once",
+                  "look": { "fill": "#e0603a", "mark": "O" },
+                  "abilities": [ { "type": "shoot", "dmg": 35, "reload": 3.2, "splash": 1.2, "damage": "fire", "shot": { "fill": "#ff9a3a", "size": 7, "shape": "ball" } } ] },
+    "pit":      { "name": "Pit",      "cost": 25,  "hp": 1,   "note": "one use, raiders fall in", "blocks": false,
+                  "look": { "fill": "#3a2c20", "mark": "", "shape": "pit" },
+                  "abilities": [ { "type": "trap", "dmg": 160 } ] }
+  },
+  "attackers": {
+    "rider":  { "name": "Rider",         "hp": 90,  "speed": 0.45, "bite": 20, "look": { "fill": "#c8a02e", "r": 19 } },
+    "bearer": { "name": "Shield bearer", "hp": 160, "speed": 0.22, "bite": 20, "resist": { "shot": 0.5 }, "look": { "fill": "#4a5a8a", "r": 23, "plate": true } },
+    "brute":  { "name": "Brute",         "hp": 500, "speed": 0.16, "bite": 45, "look": { "fill": "#3a2a4a", "r": 31 } }
+  },
+  "waves": {
+    "phases": [
+      { "from": 25,  "to": 70,  "every": 12, "mix": { "rider": 15, "bearer": 85 } },
+      { "from": 70,  "to": 125, "every": 7,  "mix": { "rider": 40, "bearer": 60 } },
+      { "from": 125, "to": 180, "every": 5,  "mix": { "brute": 15, "rider": 35, "bearer": 50 } }
+    ],
+    "last": { "at": 180, "count": 12, "gap": 0.9, "mix": { "brute": 20, "rider": 35, "bearer": 45 } }
+  }
+}

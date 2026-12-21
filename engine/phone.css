@@ -1,0 +1,47 @@
+/* Phone layout. Only this file and phone.js know about phones; remove both and the game is the
+   desktop game again. Rules apply when phone.js has put the class "phone" on <body>. */
+body.phone { font-size: 13px; -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; overscroll-behavior: none; }
+body.phone canvas, body.phone button, body.phone label.btn { touch-action: manipulation; }
+body.phone h1 { font-size: 15px; margin: 4px 0 0; }
+body.phone .row { margin: 2px 0; gap: 4px; }
+body.phone button, body.phone label.btn { padding: 7px 9px; }
+body.phone #story, body.phone #help, body.phone #codebox { display: none; }
+body.phone #report { font-size: 11px; max-height: 2.8em; overflow: hidden; text-align: center; }
+body.phone #picknote { font-size: 12px; min-height: 16px; }
+body.phone #msg { min-height: 17px; font-size: 12px; }
+/* the unit bar becomes one strip that scrolls sideways */
+body.phone #unitrow { width: 100vw; flex-wrap: nowrap; justify-content: flex-start; align-items: center; }
+body.phone #units { flex-wrap: nowrap; overflow-x: auto; justify-content: flex-start; padding: 0 4px; scrollbar-width: none; }
+body.phone #units::-webkit-scrollbar { display: none; }
+body.phone #units button { min-width: 64px; flex: none; }
+body.phone #grain { font-size: 14px; min-width: 70px; flex: none; }
+body.phone #day { max-width: 100vw; }
+body.phone canvas { max-width: 100vw; border-left: 0; border-right: 0; border-radius: 0; }
+#removetool.sel { background: linear-gradient(#e0705a, #a8382a); }
+/* the storybook dress, cut down to fit: no lifted card, no key numbers, a plain edge on the board */
+body.phone #units { padding: 3px 4px 4px; }
+body.phone #units i.key { display: none; }
+body.phone h1::before, body.phone h1::after { width: 28px; margin: 0 8px; }
+body.phone #units button.sel { transform: none; box-shadow: inset 0 0 0 2px #fff8e2, 0 0 0 3px #f2c63c, 0 3px 0 #140d07; }
+body.phone #top { margin: 2px 0 0; max-width: 100vw; }
+body.phone #c { box-shadow: none; margin: 2px 0; border-width: 2px 0; }
+body.phone #grain { padding: 4px 8px 4px 32px; border-radius: 9px; }
+body.phone #grain::before { width: 16px; height: 16px; margin-top: -10px; left: 7px; }
+body.phone #day { margin: 6px 0 2px; height: 9px; }
+body.phone.wide #day { margin: 5px 0 1px; height: 7px; }
+body.phone.wide #dayfill::after { width: 13px; height: 13px; top: -4px; right: -6px; }
+body.phone.wide .daymark { top: -6px; }
+body.phone.wide #units b { margin: 0; }
+#turnhint { display: none; }
+body.phone.tall #turnhint { display: block; color: #b8b49c; font-size: 12px; margin: 6px 10px; text-align: center; }
+/* phone held sideways: little height, so everything but the board is squeezed into thin strips */
+body.phone.wide h1, body.phone.wide #report, body.phone.wide #picknote { display: none; }
+body.phone.wide button, body.phone.wide label.btn { padding: 3px 8px; }
+body.phone.wide #units button { flex-direction: row; gap: 4px; min-width: 0; padding: 1px 6px 1px 2px; }
+body.phone.wide #units canvas { width: 28px; height: 28px; border-width: 1px; border-radius: 6px; }
+body.phone.wide #units span { display: none; }
+body.phone.wide #msg { position: fixed; left: 0; right: 0; bottom: 0; background: #2b2016d0; pointer-events: none; z-index: 2; text-align: center; }
+body.phone.wide canvas { width: auto; height: auto; max-height: calc(100dvh - var(--bars, 96px)); }
+/* sideways: the button row stays one strip that scrolls, so it never costs a second line */
+body.phone.wide .row { flex-wrap: nowrap; overflow-x: auto; justify-content: flex-start; max-width: 100vw; scrollbar-width: none; }
+body.phone.wide .row > * { flex: none; white-space: nowrap; }

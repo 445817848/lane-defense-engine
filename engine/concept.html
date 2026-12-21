@@ -1,0 +1,208 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>loading</title>
+<style>
+  body { margin: 0; background: #1c1a18; color: #e8e0cc; font: 14px/1.4 Georgia, "Times New Roman", serif; display: flex; flex-direction: column; align-items: center; }
+  #bar { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; justify-content: center; margin: 8px; }
+  select, button, a.btn { font: inherit; font-weight: 700; font-size: 13px; padding: 4px 10px; border-radius: 8px; border: 2px solid #3a2719; background: #8a5a2c; color: #fff3d6; cursor: pointer; text-decoration: none; }
+  #note { max-width: 900px; text-align: center; color: #b8ae96; font-size: 13px; margin: 0 8px 6px; }
+  #note.bad { color: #ff9a86; }
+  canvas { max-width: 99vw; height: auto; border: 2px solid #000; margin-bottom: 20px; }
+</style>
+</head>
+<body>
+<div id="bar">
+  <b>Concept sheet</b>
+  <select id="pack" title="Rule pack"></select>
+  <select id="art" title="Art pack"></select>
+  <button id="save">Save as PNG</button>
+  <a class="btn" id="play">Play this set</a>
+</div>
+<div id="note">One picture of a set's whole look, drawn from its rule pack and its art pack before anything is played: write the style sheet first, look at this sheet, then play.</div>
+<canvas id="sheet" width="1500" height="800"></canvas>
+<script type="module">
+// The concept sheet draws with the very same code as the game (art.js, scene.js, skin.js), so what
+// is seen here is what will be played. ?pack=field&art=field_frostnight   (art=none: the default kit alone; art=kit:<id>: that kit alone; art=tokens: no art)
+import { loadPack } from './engine.js'
+import { loadArt, loadKit, fitArt, readIndex, PALETTE_KEYS } from './artpack.js'
+import { makeSkin } from './skin.js'
+import * as art from './art.js'
+import { paintSky, paintLand, paintFront, paintCloud } from './scene.js'
+
+const $ = (id) => document.getElementById(id), q = new URLSearchParams(location.search)
+const cv = $('sheet'), SW = 1500, RS = 2
+let g = cv.getContext('2d')
+const getJson = async (url) => { const r = await fetch(url); if (!r.ok) throw new Error(`${url}: not found (${r.status})`); return r.json() }
+const option = (v, text) => { const o = document.createElement('option'); o.value = v; o.textContent = text; return o }
+const problems = []
+
+async function main() {
+  const packIds = await getJson('packs/index.json'), idx = readIndex(await getJson('arts/index.json').catch(() => null)), artIds = idx.arts, kits = new Map()
+  for (const id of idx.kits) { try { const r = loadKit(await getJson(`arts/${encodeURIComponent(id)}.json`)); if (!r.ok) { problems.push(`arts/${id}.json refused: ${r.errors[0]}`); continue } kits.set(id, r.kit); if (id === idx.dflt) kits.set('', r.kit) } catch (e) { problems.push(String(e.message || e)) } }
+  const packId = q.get('pack') || packIds[0]
+  let rawPack = null
+  for (const dir of ['packs', 'packs_extra']) { try { rawPack = await getJson(`${dir}/${encodeURIComponent(packId)}.json`); break } catch { /* try the next folder */ } }
+  if (!rawPack) throw new Error(`no rule pack "${packId}" in packs/ or packs_extra/`)
+  const lp = loadPack(rawPack)
+  if (!lp.ok) throw new Error(`the rule pack "${packId}" was refused: ${lp.errors[0]}`)
+  const pack = lp.pack, arts = []
+  for (const id of artIds) {
+    try { const r = loadArt(await getJson(`arts/${encodeURIComponent(id)}.json`), kits); if (!r.ok) { problems.push(`arts/${id}.json refused: ${r.errors[0]}`); continue } if (r.art.for === pack.id && !fitArt(r.art, pack).length) arts.push(r.art) } catch (e) { problems.push(String(e.message || e)) }
+  }
+  const asked = q.get('art') || '', kitOnly = asked === 'none' || asked === 'tokens' || asked.startsWith('kit:'), chosen = kitOnly ? null : arts.find((a) => a.id === asked) || arts[0] || null
+  const kit = chosen ? chosen.kit : asked === 'tokens' ? null : kits.get(asked.startsWith('kit:') ? asked.slice(4) : '') || null
+  const choice = chosen ? chosen.id : kit ? 'kit:' + kit.id : 'tokens'
+  $('pack').replaceChildren(...[...new Set([...packIds, packId])].map((id) => option(id, 'Rules: ' + id))); $('pack').value = packId
+  $('art').replaceChildren(...arts.map((a) => option(a.id, 'Look: ' + a.name)), ...[...kits].filter(([id]) => id).map(([id, k]) => option('kit:' + id, 'Kit alone: ' + k.name)), option('tokens', 'No art: plain tokens')); $('art').value = choice
+  $('pack').onchange = () => { location.search = `?pack=${encodeURIComponent($('pack').value)}` }
+  $('art').onchange = () => { location.search = `?pack=${encodeURIComponent(packId)}&art=${encodeURIComponent($('art').value)}` }
+  $('play').href = `index.html?pack=${encodeURIComponent(packId)}&art=${encodeURIComponent(choice)}`
+  const skin = makeSkin(pack, chosen, 'arts/', kit); skin.use()
+  const checked = skin.check()
+  await skin.loadImages()
+  render(pack, skin)
+  problems.push(...skin.errors)
+  if (chosen && chosen.note) $('note').textContent = chosen.note
+  if (problems.length) { $('note').className = 'bad'; $('note').textContent = `${problems.length} problem(s): ` + problems.join(' · ') }
+  $('save').onclick = () => cv.toBlob((b) => { const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = `concept_${pack.id}_${skin.id || 'builtin'}.png`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000) }, 'image/png')
+  window.CONCEPT = { ready: true, pack: pack.id, art: skin.id, kit: skin.kit ? skin.kit.id : '', sources: Object.fromEntries([...Object.keys(skin.D).map((k) => [k, skin.source('defender', k)]), ...Object.keys(skin.A).map((k) => [k, skin.source('attacker', k)])]), errors: problems, coded: checked.coded, lists: checked.lists, ms: Math.round(checked.ms), width: cv.width, height: cv.height, png: () => cv.toDataURL('image/png').length }
+  document.title = `Concept sheet: ${pack.name}`
+}
+
+// a trap is shown armed and a shooter ready, but a keg with its fuse only just lit
+const charged = (d) => (d.abilities.some((a) => a.type === 'blast') ? 0.25 : 1)
+// ---- the board picture, as the game paints it, with one of every unit standing on it
+const CELL = 84, ROWH = 62, TOP = 124, SIDE = 64, FAR = 0.82, FEET = 0.66, HZ = TOP - 12
+function scenePicture(pack, skin, zoom) {
+  const rows = pack.board.rows, cols = pack.board.cols, W = cols * CELL + 2 * SIDE, H = TOP + rows * ROWH + 28, st = skin.style, bd = st.backdrop
+  const k = (d) => FAR + (1 - FAR) * d / rows, sx = (x, d) => W / 2 + (x - cols / 2) * CELL * k(d), sy = (d) => TOP + d * ROWH
+  let seedN = 7; for (const ch of pack.id) seedN = (seedN * 31 + ch.charCodeAt(0)) >>> 0
+  const e = { W, H, TOP, HZ, st, sky: bd.sky, backdrop: bd.kind, far: bd.far, foliage: bd.foliage, water: bd.water, glow: bd.glow, base: st.ground.colours[0], ground: st.ground.colours, kind: st.ground.kind, time: st.time, weather: st.weather, rows, cols, sx, sy, k, seed: seedN }
+  const layer = (w, h) => { const c = document.createElement('canvas'); c.width = Math.ceil(w * RS * zoom); c.height = Math.ceil(h * RS * zoom); const x = c.getContext('2d'); x.scale(RS * zoom, RS * zoom); x.textAlign = 'center'; x.textBaseline = 'middle'; return { c, x } }
+  const out = layer(W, H), x = out.x
+  const put = (paint, w = W, h = H) => { const l = layer(w, h); paint(l.x); x.drawImage(l.c, 0, 0, w, h) }
+  put((c) => paintSky(c, e), W, HZ + 30)
+  for (const [i, w, h, cx, cy] of [[0, 170, 58, W * 0.12, 8], [1, 120, 44, W * 0.48, 30], [2, 220, 70, W * 0.62, 2]]) { const l = layer(w, h); paintCloud(l.x, w, h, seedN + i * 17, e.sky, st.time); x.globalAlpha = 0.9; x.drawImage(l.c, cx, cy, w, h); x.globalAlpha = 1 }
+  put((c) => { paintLand(c, e); art.use(c); skin.decorate(e) })
+  art.use(x)
+  const stand = (col, row, fn) => { const d = row + FEET, sc = k(d); x.save(); x.translate(sx(col, d), sy(d)); x.scale(sc, sc); fn(); x.restore() }
+  const D = Object.keys(skin.D), A = Object.keys(skin.A)
+  for (let r = 0; r < rows; r++) {
+    D.forEach((kind, i) => { if (i % rows === r) stand(0.5 + Math.floor(i / rows) * 1.0 + (r % 2) * 0.0, r, () => skin.pose('defender', kind, i % 3 === 1 ? 'attack' : 'idle', 0.3, charged(skin.D[kind]))) })
+    A.forEach((kind, i) => { if (i % rows === r) stand(cols - 0.6 - Math.floor(i / rows) * 1.5 - (r % 2) * 0.5, r, () => skin.pose('attacker', kind, i % 2 ? 'attack' : 'walk', 0.2)) })
+    D.forEach((kind, i) => { const sh = skin.D[kind].abilities.find((a) => a.type === 'shoot'); if (sh && i % rows === r) art.shot(sx(4.4 + (i % 3) * 0.5, r + FEET), sy(r + FEET) - 33 * k(r + FEET), sh.shot, 0.2) })
+  }
+  art.coin(sx(3.4, 1.2), sy(1.2) - 20, 15, 25, 0, 0.5); art.coin(sx(5.6, rows - 1.4), sy(rows - 1.4) - 20, 15, 25, 0, -1)
+  if (st.weather === 'snow') { x.fillStyle = 'rgba(255,255,255,0.85)'; for (let i = 0; i < 70; i++) { x.beginPath(); x.arc((i * 173.3) % W, (i * 97.7) % H, 1.1 + (i % 3) * 0.7, 0, 7); x.fill() } }
+  if (st.weather === 'rain') { x.strokeStyle = 'rgba(220,232,255,0.42)'; x.lineWidth = 1.2; x.beginPath(); for (let i = 0; i < 80; i++) { const px = (i * 211.7) % W, py = (i * 131.3) % H; x.moveTo(px, py); x.lineTo(px - 4, py + 17) } x.stroke() }
+  put((c) => paintFront(c, e))
+  return { c: out.c, w: W * zoom, h: H * zoom }
+}
+
+function render(pack, skin) {
+  const st = skin.style, pl = st.palette, F = art.FONT, D = Object.entries(skin.D), A = Object.entries(skin.A)
+  const DCELL = 118, DROW = 176, ACELL = 172, AROW = 206, perD = 3, perA = 2
+  const scene = scenePicture(pack, skin, Math.min(0.78, 700 / (pack.board.cols * CELL + 2 * SIDE)))
+  const swatches = [...PALETTE_KEYS.map((k) => [k, pl[k]]), ...(pl.cloth || []).map((c, i) => [`cloth ${i + 1}`, c]), ...(pl.cloth_foe || []).map((c, i) => [`cloth_foe ${i + 1}`, c]),
+    ['ground 1', st.ground.colours[0]], ['ground 2', st.ground.colours[1]], ['sky top', st.backdrop.sky[0]], ['sky low', st.backdrop.sky[1]], ['glow', st.backdrop.glow], ['water', st.backdrop.water], ['coin', st.coin.colour], ['banner', st.banner.colour], ['banner text', st.banner.text],
+    ...Object.entries(st.ui).map(([k, v]) => ['ui ' + k, v]), ...Object.entries(st.effects).map(([k, v]) => ['fx ' + k, v]), ...(st.wash.amount ? [['wash', st.wash.colour]] : [])]
+  const swX = scene.w + 60, swPer = Math.max(4, Math.floor((SW - swX - 20) / 92)), swRows = Math.ceil(swatches.length / swPer)
+  const y1 = 96, h1 = Math.max(scene.h, 64 + swRows * 70), yD = y1 + h1 + 30, hD = 40 + Math.ceil(D.length / perD) * DROW, yA = yD + hD + 14, hA = 40 + Math.ceil(A.length / perA) * AROW, yB = yA + hA + 14, hB = 250
+  const SH = yB + hB + 16
+  cv.width = SW * RS; cv.height = SH * RS
+  g = cv.getContext('2d'); g.scale(RS, RS); g.textAlign = 'center'; g.textBaseline = 'middle'; art.use(g)
+  // the page is the interface colour; panels are the card colour
+  const bgr = g.createLinearGradient(0, 0, 0, SH); bgr.addColorStop(0, art.mix(st.ui.bg, st.ui.panel, 0.3)); bgr.addColorStop(0.25, st.ui.bg); bgr.addColorStop(1, art.mix(st.ui.bg, '#000000', 0.35))
+  g.fillStyle = bgr; g.fillRect(0, 0, SW, SH)
+  // where each unit's picture truly comes from, as the skin reports it
+  const sourceOf = (side, kind) => { const s = skin.source(side, kind); return s === 'kit' ? `kit ${skin.kit.id}` : s === 'code' ? 'own code' : s }
+  const label = (text, x, y, size = 13, col = st.ui.text, align = 'left', weight = 'bold') => { g.font = `${weight} ${size}px ${F}`; g.textAlign = align; g.fillStyle = col; g.fillText(text, x, y); g.textAlign = 'center' }
+  const panel = (x, y, w, h, title) => {
+    g.beginPath(); g.roundRect(x, y, w, h, 14); g.fillStyle = st.ui.card; g.fill(); g.strokeStyle = pl.ink; g.lineWidth = 3; g.stroke()
+    g.beginPath(); g.roundRect(x + 5, y + 5, w - 10, h - 10, 10); g.strokeStyle = art.mix(st.ui.card, pl.ink, 0.25); g.lineWidth = 1.2; g.stroke()
+    if (title) label(title, x + 18, y + 22, 17, pl.ink)
+  }
+  const ground = (x, y, w) => { g.fillStyle = art.mix(st.ground.colours[1], st.ui.card, st.time === 'night' ? 0.25 : 0.1); g.beginPath(); g.ellipse(x, y + 3, w, 11, 0, 0, 7); g.fill() }
+  // ---- title
+  label(pack.name, 30, 36, 34, art.mix(st.ui.accent, '#ffffff', 0.4))
+  g.font = `bold 34px ${F}`; const tw = g.measureText(pack.name).width
+  label(`look: ${skin.name}`, 30 + tw + 22, 42, 20, st.ui.text, 'left', 'italic')
+  label(`rule pack "${pack.id}"  ·  art pack "${skin.id || 'none'}"  ·  kit "${skin.kit ? skin.kit.id : 'none (plain tokens)'}"  ·  ${D.length} defenders, ${A.length} attackers  ·  ${st.time}, ${st.weather}, ${st.ground.kind} ground, ${st.backdrop.kind} backdrop  ·  outline ${st.outline}, head ${st.head}, build ${st.build}, ${st.shading} shading, font ${st.font}`, 30, 72, 13, art.mix(st.ui.text, st.ui.bg, 0.3), 'left', 'normal')
+  // ---- the place
+  g.drawImage(scene.c, 30, y1, scene.w, scene.h); g.strokeStyle = pl.ink; g.lineWidth = 3; g.strokeRect(30, y1, scene.w, scene.h)
+  // ---- the palette
+  panel(swX - 14, y1, SW - swX - 6, h1, 'Palette')
+  swatches.forEach(([name, col], i) => {
+    const x = swX + 6 + (i % swPer) * 92, y = y1 + 40 + Math.floor(i / swPer) * 70
+    g.beginPath(); g.roundRect(x, y, 78, 36, 6); g.fillStyle = col; g.fill(); g.strokeStyle = pl.ink; g.lineWidth = 1.5; g.stroke()
+    label(name, x + 39, y + 46, 11.5, pl.ink, 'center'); label(col, x + 39, y + 59, 10, art.mix(pl.ink, st.ui.card, 0.35), 'center', 'normal')
+  })
+  // ---- defenders, each in every pose
+  panel(16, yD, SW - 32, hD, 'Defenders: idle · acting · hurt · gone')
+  D.forEach(([kind, d], i) => {
+    const bx = 34 + (i % perD) * ((SW - 60) / perD), by = yD + 40 + Math.floor(i / perD) * DROW
+    ;['idle', 'attack', 'hurt', 'dead'].forEach((pose, j) => {
+      const cx = bx + 46 + j * DCELL, cy = by + DROW - 42
+      ground(cx + 6, cy, 46)
+      g.save(); g.translate(cx, cy); g.scale(1.12, 1.12); skin.pose('defender', kind, pose, pose === 'dead' ? 0.45 : pose === 'attack' ? 0.25 : 0.3, charged(d)); g.restore()
+    })
+    label(`${d.name}`, bx + 8, by + DROW - 14, 14, pl.ink)
+    g.font = `bold 14px ${F}`; const nw = g.measureText(d.name).width
+    label(`${kind} · ${sourceOf('defender', kind)}  ·  ${d.note}`, bx + 16 + nw, by + DROW - 14, 11, art.mix(pl.ink, st.ui.card, 0.3), 'left', 'normal')
+  })
+  // ---- attackers
+  panel(16, yA, SW - 32, hA, 'Attackers: walking · striking · hurt · beaten')
+  A.forEach(([kind, a], i) => {
+    const bx = 34 + (i % perA) * ((SW - 60) / perA), by = yA + 40 + Math.floor(i / perA) * AROW
+    ;['walk', 'attack', 'hurt', 'dead'].forEach((pose, j) => {
+      const cx = bx + 96 + j * ACELL, cy = by + AROW - 42
+      ground(cx - 6, cy, 50)
+      const zs = Math.min(1.12, 1.3 / (a.look.r / 22))            // the biggest are drawn a little smaller, to stay in their cell
+      g.save(); g.translate(cx, cy); g.scale(zs, zs); skin.pose('attacker', kind, pose, pose === 'dead' ? 0.45 : pose === 'attack' ? 0.2 : 0.2); g.restore()
+    })
+    label(`${a.name}`, bx + 8, by + AROW - 14, 14, pl.ink)
+    g.font = `bold 14px ${F}`; const nw = g.measureText(a.name).width
+    label(`${kind} · ${sourceOf('attacker', kind)}  ·  hp ${a.hp}, speed ${a.speed}`, bx + 16 + nw, by + AROW - 14, 11, art.mix(pl.ink, st.ui.card, 0.3), 'left', 'normal')
+  })
+  // ---- coin, card, banners, shots
+  panel(16, yB, SW - 32, hB, `Currency "${pack.currency}", a unit card, banners, shots`)
+  const my = yB + 130
+  art.coin(80, my - 20, 34, 25, 0, 0.5); art.coin(150, my - 4, 18, 25, 0, -1); art.coin(196, my + 6, 12, null, 0, -1); art.coin(100, my + 50, 15, null, 1.1, -1); art.coin(140, my + 50, 15, null, 1.35, -1)
+  // the purse, as the page shows it
+  g.beginPath(); g.roundRect(54, my + 78, 150, 36, 12); g.fillStyle = art.mix(st.ui.bg, st.ui.panel, 0.35); g.fill(); g.strokeStyle = pl.ink; g.lineWidth = 2; g.stroke()
+  art.coin(76, my + 96, 11, null, 0, -1); label(`${pack.currency} ${pack.start}`, 96, my + 97, 17, art.mix(st.ui.accent, '#ffffff', 0.45))
+  // a unit card
+  const [k0, d0] = D[0], cx0 = 290
+  g.beginPath(); g.roundRect(cx0 - 50, my - 78, 100, 150, 13); const cg = g.createLinearGradient(0, my - 78, 0, my + 72); cg.addColorStop(0, art.mix(st.ui.card, '#ffffff', 0.45)); cg.addColorStop(1, art.mix(st.ui.card, st.ui.panel, 0.22)); g.fillStyle = cg; g.fill(); g.strokeStyle = pl.ink; g.lineWidth = 2.5; g.stroke()
+  g.save(); g.beginPath(); g.roundRect(cx0 - 38, my - 66, 76, 76, 9); g.clip(); const pg = g.createLinearGradient(0, my - 66, 0, my + 10); pg.addColorStop(0, st.backdrop.sky[0]); pg.addColorStop(0.8, st.backdrop.sky[1]); g.fillStyle = pg; g.fillRect(cx0 - 38, my - 66, 76, 76)
+  g.fillStyle = st.ground.colours[1]; g.beginPath(); g.ellipse(cx0, my + 12, 46, 16, 0, 0, 7); g.fill()
+  g.translate(cx0 - 4, my + 4); g.scale(0.84, 0.84); skin.pose('defender', k0, 'idle', 0.3, charged(d0)); g.restore()
+  g.beginPath(); g.roundRect(cx0 - 38, my - 66, 76, 76, 9); g.strokeStyle = pl.ink; g.lineWidth = 2.5; g.stroke()
+  label(d0.name, cx0, my + 26, 15, pl.ink, 'center')
+  g.beginPath(); g.roundRect(cx0 - 30, my + 40, 60, 22, 11); g.fillStyle = pl.ink; g.fill(); art.coin(cx0 - 16, my + 51, 8, null, 0, -1); label(String(d0.cost), cx0 + 8, my + 52, 14, art.mix(st.ui.accent, '#ffffff', 0.45), 'center')
+  // a button, plain and chosen
+  for (const [i, text, sel] of [[0, 'Pause', false], [1, 'Speed ×2', true]]) {
+    const bx = 372, by = my - 70 + i * 44, bg2 = g.createLinearGradient(0, by, 0, by + 32), c0 = sel ? st.ui.accent : st.ui.panel
+    bg2.addColorStop(0, art.mix(c0, '#ffffff', sel ? 0.45 : 0.25)); bg2.addColorStop(0.6, c0); bg2.addColorStop(1, art.mix(c0, '#000000', 0.2))
+    g.beginPath(); g.roundRect(bx, by, 104, 32, 10); g.fillStyle = bg2; g.fill(); g.strokeStyle = pl.ink; g.lineWidth = 2; g.stroke(); label(text, bx + 52, by + 17, 14, sel ? pl.ink : '#fff3d6', 'center')
+  }
+  art.bar(424, my + 28, 60, 0.8); art.bar(424, my + 44, 60, 0.4); art.bar(424, my + 60, 60, 0.15)
+  // banners
+  g.save(); g.translate(690, my - 44); g.scale(0.7, 0.7); art.ribbon(0, 0, 330, 64, st.banner.colour, art.mix(st.banner.colour, '#ffffff', 0.4)); art.inked('The last charge!', 0, -5, 34, st.banner.text); g.restore()
+  g.save(); g.translate(690, my + 36); g.scale(0.62, 0.62); art.ribbon(0, 0, 380, 84, st.ui.accent, art.mix(st.ui.accent, '#ffffff', 0.6)); art.inked('Held!', 0, -6, 52, '#fff8dc'); g.restore()
+  g.save(); g.translate(1010, my + 36); g.scale(0.62, 0.62); art.ribbon(0, 0, 500, 84, art.mix(st.banner.colour, '#000000', 0.18), art.mix(st.banner.colour, '#ffffff', 0.35)); art.inked('They broke through', 0, -6, 40, '#ffe9d8'); g.restore()
+  g.textAlign = 'center'; g.font = `bold 20px ${F}`; art.plaque(1010, my - 46, 360, 46); g.fillStyle = pl.ink; g.fillText('Place your first unit to start the day', 1010, my - 45, 330)
+  art.bubble(1010, my + 96, 'Hold the line!', 1); art.inked('120', 1120, my + 96, 16, art.mix(st.effects.number, st.effects.blast, 0.6)); art.inked('20', 1160, my + 96, 12, st.effects.number); art.puff(1210, my + 96, 13, 0.35)
+  // every shot of the set, flying to the right
+  let sy0 = my - 74
+  for (const [, d] of D) for (const ab of d.abilities) if (ab.type === 'shoot') { art.shot(1330, sy0, ab.shot, 0.2); label(d.name, 1350, sy0, 12, pl.ink); sy0 += 28 }
+  g.fillStyle = st.effects.spark; art.star(1300, sy0 + 10, 12, 4, 0.4); g.fill(); g.fillStyle = st.effects.blast; g.beginPath(); g.ellipse(1350, sy0 + 10, 20, 12, 0, 0, 7); g.fill(); g.fillStyle = art.mix(st.effects.blast, '#fff0a0', 0.55); g.beginPath(); g.ellipse(1350, sy0 + 10, 13, 8, 0, 0, 7); g.fill(); label('spark, blast', 1378, sy0 + 10, 12, pl.ink)
+}
+
+main().catch((e) => { document.title = 'error'; $('note').className = 'bad'; $('note').textContent = 'Could not draw the sheet: ' + (e?.message || e); window.CONCEPT = { ready: true, errors: [String(e?.message || e)] } })
+</script>
+</body>
+</html>

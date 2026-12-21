@@ -1,0 +1,373 @@
+{
+ "id": "lights",
+ "name": "The Long Night of Lights",
+ "story": "On the longest night the hill town of Emberlow must keep its lights burning until sunrise. The Hush (draughts, damp and dusk-moths) creeps up the lane to put them out. Every light burns its own wax away: choose which flames to feed, which to let blaze out, and where the brightest one stands.",
+ "currency": "Wax",
+ "start": 150,
+ "trickle": {
+  "amount": 25,
+  "every": 10
+ },
+ "board": {
+  "rows": 5,
+  "cols": 9
+ },
+ "ground": [
+  "#4a3a4e",
+  "#54425a"
+ ],
+ "scene": {
+  "sky": [
+   "#1c1a3c",
+   "#6a4a6a"
+  ],
+  "backdrop": "hills"
+ },
+ "music": {
+  "seed": 1221,
+  "tempo": 84,
+  "root": 50,
+  "scale": "minor"
+ },
+ "defenders": {
+  "chandler": {
+   "name": "Chandler",
+   "cost": 50,
+   "hp": 60,
+   "note": "makes 25 wax every 12 s; does not burn",
+   "look": {
+    "fill": "#d9a13a",
+    "mark": "C",
+    "gear": "pot",
+    "hat": "cap"
+   },
+   "abilities": [
+    {
+     "type": "produce",
+     "amount": 25,
+     "every": 12
+    }
+   ]
+  },
+  "taper": {
+   "name": "Taper",
+   "cost": 100,
+   "hp": 120,
+   "note": "candle: shoots flame; burns down in 150 s",
+   "look": {
+    "fill": "#f4e6c0",
+    "mark": "T",
+    "gear": "none",
+    "hat": "none"
+   },
+   "abilities": [
+    {
+     "type": "shoot",
+     "dmg": 20,
+     "reload": 1.4,
+     "damage": "flame",
+     "shot": {
+      "fill": "#ffb84a",
+      "size": 4,
+      "shape": "ball"
+     }
+    }
+   ],
+   "think": 5,
+   "code": "// A candle burns its own wax: a little life goes every few seconds, bitten or not.\nfunction think(me) { harm(me, 4) }"
+  },
+  "flare": {
+   "name": "Flare",
+   "cost": 75,
+   "hp": 100,
+   "note": "burns fast; the shorter, the harder it hits",
+   "look": {
+    "fill": "#f08a5a",
+    "mark": "F",
+    "gear": "none",
+    "hat": "none"
+   },
+   "think": 1.3,
+   "code": "// Burns fast, and the shorter it gets the harder it shoots. When it burns right out\n// (not when it is bitten down) it goes with a flash that hurts everything near.\nfunction think(me) {\n  let power = 15 + 45 * (1 - me.hp / me.max)\n  for (let f of foes_in(me.row)) {\n    if (f.x > me.x - 0.2) { shoot(power, 'flame') break_out(me) return }\n  }\n  break_out(me)\n}\nfunction break_out(me) {\n  if (me.hp <= 2.5) { me.mem.out = true }\n  harm(me, 2.5)\n}\nfunction died(me) {\n  if (me.mem.out != true) { return }\n  for (let f of foes()) {\n    let dx = f.x - me.x, dy = f.row - me.row\n    if (sqrt(dx * dx + dy * dy) <= 1.5) { hurt(f, 80, 'spark') }\n  }\n  spark(me.row, me.x, 1.5) say('fwoosh')\n}"
+  },
+  "pourer": {
+   "name": "Wax pourer",
+   "cost": 100,
+   "hp": 60,
+   "note": "feeds the most burnt flame next to her",
+   "look": {
+    "fill": "#5aa6a0",
+    "mark": "W",
+    "gear": "ladle",
+    "hat": "band"
+   },
+   "think": 3,
+   "code": "// Pours wax on the most burnt-down flame within one cell (lanterns and sparklers take none).\nfunction is_flame(u) { return u.kind == 'taper' || u.kind == 'flare' || u.kind == 'beacon' }\nfunction think(me) {\n  let worst = null\n  for (let u of units()) {\n    if (is_flame(u) && u.hp < u.max && abs(u.row - me.row) <= 1 && abs(u.col - me.col) <= 1) {\n      if (worst == null || u.hp / u.max < worst.hp / worst.max) { worst = u }\n    }\n  }\n  if (worst != null) { heal(worst, min(12, worst.max - worst.hp)) say('wax') }\n}"
+  },
+  "lantern": {
+   "name": "Glass lantern",
+   "cost": 50,
+   "hp": 450,
+   "note": "wall; keeps gusts off the flames behind",
+   "look": {
+    "fill": "#8fb8c8",
+    "mark": "G",
+    "shape": "square",
+    "gear": "none",
+    "hat": "none"
+   },
+   "abilities": []
+  },
+  "beacon": {
+   "name": "Beacon",
+   "cost": 125,
+   "hp": 600,
+   "note": "bonfire: heat hurts all near; draws moths; burns out",
+   "look": {
+    "fill": "#e8683a",
+    "mark": "B",
+    "shape": "barrel",
+    "gear": "none",
+    "hat": "none"
+   },
+   "think": 1,
+   "code": "// A bonfire: it eats its own wood every second. Its heat hurts every creature within\n// 1.3 cells, and it singes whatever bites it.\nfunction think(me) {\n  harm(me, 3)\n  for (let f of foes()) {\n    let dx = f.x - me.x, dy = f.row - me.row\n    if (sqrt(dx * dx + dy * dy) <= 1.3) { hurt(f, 10, 'flame') }\n  }\n}\nfunction bitten(me, foe) { hurt(foe, 9, 'flame') spark(me.row, me.x + 0.4, 0.3) }"
+  },
+  "sparkler": {
+   "name": "Sparkler",
+   "cost": 25,
+   "hp": 30,
+   "blocks": false,
+   "note": "waits for a crowd, then sparks; lights neighbours",
+   "look": {
+    "fill": "#ffe9a0",
+    "mark": "*",
+    "gear": "none",
+    "hat": "none"
+   },
+   "think": 0.3,
+   "code": "// Set down, it needs 4 s to catch. Then it waits for a crowd: it lights when two or more\n// creatures are within 1.2 cells, or when its fuse (set by a neighbour) has run out.\n// Whatever ends it, it goes off: sparks hurt all within 1.2 cells, and every sparkler next\n// to it gets a short fuse, so sparklers side by side go off one after another.\nfunction near(me) {\n  let n = 0\n  for (let f of foes()) {\n    let dx = f.x - me.x, dy = f.row - me.row\n    if (sqrt(dx * dx + dy * dy) <= 1.2) { n += 1 }\n  }\n  return n\n}\nfunction think(me) {\n  if (me.mem.fuse != null && time() >= me.mem.fuse) { die() return }\n  if (me.age >= 4 && near(me) >= 2) { die() }\n}\nfunction died(me) {\n  for (let f of foes()) {\n    let dx = f.x - me.x, dy = f.row - me.row\n    if (sqrt(dx * dx + dy * dy) <= 1.2) { hurt(f, 40, 'spark') }\n  }\n  for (let u of units()) {\n    if (u.kind == 'sparkler' && u.id != me.id && abs(u.row - me.row) <= 1 && abs(u.col - me.col) <= 1 && u.mem.fuse == null) {\n      u.mem.fuse = time() + 0.35\n    }\n  }\n  spark(me.row, me.x, 1.2)\n}"
+  },
+  "lamplighter": {
+   "name": "Lamplighter",
+   "cost": 150,
+   "hp": 70,
+   "note": "walks to the lane in most danger and shoots",
+   "look": {
+    "fill": "#7a6ac0",
+    "mark": "L",
+    "gear": "staff",
+    "hat": "hood"
+   },
+   "think": 2,
+   "code": "// Walks along its column to the lane where the Hush is nearest the town, then lights it up.\nfunction think(me) {\n  let best = null\n  for (let f of foes()) {\n    if (f.x > me.x - 0.2 && (best == null || f.x < best.x)) { best = f }\n  }\n  if (best == null) { return }\n  if (best.row != me.row) {\n    if (move(best.row, me.col)) { say('coming') return }\n  }\n  for (let f of foes_in(me.row)) {\n    if (f.x > me.x - 0.2) { shoot(34, 'shot') return }\n  }\n}"
+  },
+  "ember": {
+   "name": "Ember pot",
+   "cost": 25,
+   "hp": 1,
+   "note": "one use; hot 6 s after it is set down",
+   "look": {
+    "fill": "#5a3a3a",
+    "mark": "",
+    "gear": "none",
+    "hat": "none"
+   },
+   "abilities": [
+    {
+     "type": "trap",
+     "dmg": 150,
+     "arm": 6,
+     "damage": "flame"
+    }
+   ]
+  }
+ },
+ "attackers": {
+  "hush": {
+   "name": "Hush",
+   "hp": 100,
+   "speed": 0.25,
+   "bite": 20,
+   "look": {
+    "fill": "#8a86a8",
+    "r": 22,
+    "gear": "none",
+    "hat": "none"
+   }
+  },
+  "scurry": {
+   "name": "Scurry",
+   "hp": 55,
+   "speed": 0.5,
+   "bite": 12,
+   "look": {
+    "fill": "#a8a0c0",
+    "r": 16,
+    "gear": "none",
+    "hat": "none"
+   }
+  },
+  "gust": {
+   "name": "Gust",
+   "hp": 90,
+   "speed": 0.3,
+   "bite": 10,
+   "look": {
+    "fill": "#9ab0c8",
+    "r": 21,
+    "gear": "none",
+    "hat": "none"
+   },
+   "think": 2,
+   "code": "// Blows at the first flame within 3 cells ahead in its lane, unless the first thing\n// it meets there is a glass lantern: glass keeps the wind off everything behind it.\nfunction is_flame(u) { return u.kind == 'taper' || u.kind == 'flare' || u.kind == 'beacon' }\nfunction think(me) {\n  let first = null, flame = null\n  for (let u of units()) {\n    if (u.row == me.row && u.x < me.x && me.x - u.x <= 3) {\n      if (u.blocks && (first == null || u.x > first.x)) { first = u }\n      if (is_flame(u) && (flame == null || u.x > flame.x)) { flame = u }\n    }\n  }\n  if (flame == null) { return }\n  if (first != null && first.kind == 'lantern') { return }\n  harm(flame, 12) spark(flame.row, flame.x, 0.3) say('whoosh')\n}"
+  },
+  "moth": {
+   "name": "Dusk-moth",
+   "hp": 70,
+   "speed": 0.38,
+   "bite": 18,
+   "resist": {
+    "flame": 1.5
+   },
+   "look": {
+    "fill": "#a890b8",
+    "r": 19,
+    "gear": "none",
+    "hat": "none"
+   },
+   "think": 1,
+   "code": "// Drawn to the fullest flame within 4 cells, whatever lane it is in: it flutters one\n// lane nearer every second.\nfunction is_flame(u) { return u.kind == 'taper' || u.kind == 'flare' || u.kind == 'beacon' }\nfunction think(me) {\n  let best = null\n  for (let u of units()) {\n    let dx = u.x - me.x, dy = u.row - me.row\n    if (is_flame(u) && u.x < me.x && sqrt(dx * dx + dy * dy) <= 4 && (best == null || u.hp > best.hp)) { best = u }\n  }\n  if (best == null || best.row == me.row) { return }\n  lure(me, me.row + (best.row > me.row ? 1 : -1))\n}"
+  },
+  "damp": {
+   "name": "Damp",
+   "hp": 320,
+   "speed": 0.2,
+   "bite": 30,
+   "resist": {
+    "flame": 0.5
+   },
+   "look": {
+    "fill": "#5a6a8a",
+    "r": 28,
+    "gear": "none",
+    "hat": "none"
+   }
+  },
+  "pinch": {
+   "name": "Pinch",
+   "hp": 45,
+   "speed": 0.45,
+   "bite": 12,
+   "leap": true,
+   "look": {
+    "fill": "#b8a8d0",
+    "r": 13,
+    "gear": "none",
+    "hat": "none"
+   }
+  },
+  "soot": {
+   "name": "Soot cloud",
+   "hp": 130,
+   "speed": 0.22,
+   "bite": 20,
+   "look": {
+    "fill": "#3a3444",
+    "r": 25,
+    "gear": "none",
+    "hat": "none"
+   },
+   "code": "// When it bursts, soot falls on every light within 1.5 cells. Burst it far out.\nfunction died(me) {\n  for (let u of units()) {\n    let dx = u.x - me.x, dy = u.row - me.row\n    if (sqrt(dx * dx + dy * dy) <= 1.5) { harm(u, 30) }\n  }\n  spark(me.row, me.x, 1.5) say('puff')\n}"
+  }
+ },
+ "waves": {
+  "phases": [
+   {
+    "from": 25,
+    "to": 70,
+    "every": 11,
+    "mix": {
+     "hush": 1
+    }
+   },
+   {
+    "from": 70,
+    "to": 110,
+    "every": 5,
+    "mix": {
+     "hush": 50,
+     "scurry": 22,
+     "gust": 16,
+     "pinch": 12
+    }
+   },
+   {
+    "from": 122,
+    "to": 175,
+    "every": 3.2,
+    "mix": {
+     "hush": 34,
+     "scurry": 12,
+     "gust": 14,
+     "moth": 18,
+     "pinch": 8,
+     "soot": 8,
+     "damp": 12
+    }
+   },
+   {
+    "from": 190,
+    "to": 235,
+    "every": 2.6,
+    "mix": {
+     "hush": 28,
+     "scurry": 10,
+     "gust": 12,
+     "moth": 20,
+     "pinch": 8,
+     "soot": 10,
+     "damp": 24
+    }
+   }
+  ],
+  "surges": [
+   {
+    "at": 110,
+    "count": 12,
+    "gap": 0.8,
+    "mix": {
+     "hush": 50,
+     "scurry": 25,
+     "gust": 15,
+     "pinch": 10
+    }
+   },
+   {
+    "at": 178,
+    "count": 18,
+    "gap": 0.7,
+    "mix": {
+     "hush": 38,
+     "moth": 26,
+     "gust": 12,
+     "soot": 12,
+     "damp": 24
+    }
+   }
+  ],
+  "last": {
+   "at": 240,
+   "count": 28,
+   "gap": 0.6,
+   "mix": {
+    "hush": 32,
+    "moth": 22,
+    "scurry": 10,
+    "gust": 10,
+    "soot": 12,
+    "damp": 28
+   }
+  }
+ }
+}

@@ -1,0 +1,36 @@
+{
+ "id": "Broken Art",
+ "name": "Broken",
+ "for": "field",
+ "colour": "red",
+ "style": {
+  "palette": {
+   "ink": "brown",
+   "glitter": "#ffffff"
+  },
+  "outline": 40,
+  "time": "midnight",
+  "coin": {
+   "kind": "banknote"
+  }
+ },
+ "defenders": {
+  "farmer": {
+   "gear": "laser",
+   "code": "function draw(me) { fetch('http://example.com') }"
+  },
+  "archer": {
+   "code": "function think(me) { circle(0, 0, 5, '#ffffff') }"
+  }
+ },
+ "attackers": {
+  "raider": {
+   "image": {
+    "src": "http://example.com/x.png",
+    "w": 64,
+    "h": 64,
+    "frames": {}
+   }
+  }
+ }
+}

@@ -1,0 +1,113 @@
+{
+ "id": "harbour_silver",
+ "name": "Silver quay",
+ "for": "harbour",
+ "kit": "kit_storybook",
+ "note": "The harbour as a timber quay by the sea: plank ground, brass and navy, silver coins. The merchant weighs silver, the ballista is a machine, and the three kinds of boarder carry a boat pole, a cutlass and a captain's hat.",
+ "style": {
+  "palette": {
+   "ink": "#22283a",
+   "skin": "#f0cda4",
+   "skin_foe": "#cfa07c",
+   "legs": "#3f4a5c",
+   "legs_foe": "#2c2c34",
+   "metal": "#c3cbd6",
+   "wood": "#8c6a48",
+   "straw": "#d8c690",
+   "accent": "#d9a441",
+   "shadow": "#1a2440",
+   "light": "#fff4d8",
+   "paper": "#f2ecdc",
+   "cloth": [
+    "#8a3a5a",
+    "#2f5f9a",
+    "#5a7a6a",
+    "#2a3a4a"
+   ],
+   "cloth_foe": [
+    "#b04434",
+    "#3a3a48",
+    "#7a2a3a"
+   ]
+  },
+  "outline": 2.2,
+  "head": 1.04,
+  "build": 1,
+  "shading": "two_tone",
+  "ground": {
+   "kind": "planks",
+   "colours": [
+    "#9a7650",
+    "#a6825a"
+   ]
+  },
+  "time": "day",
+  "weather": "clear",
+  "backdrop": {
+   "kind": "quay",
+   "sky": [
+    "#6fa8d8",
+    "#e4eef0"
+   ],
+   "water": "#2f6f96",
+   "glow": "#fff8e0"
+  },
+  "coin": {
+   "kind": "coin",
+   "colour": "#cdd4e0",
+   "mark": ""
+  },
+  "font": "slab",
+  "banner": {
+   "colour": "#2f5f9a",
+   "text": "#fff4d8"
+  },
+  "ui": {
+   "bg": "#1a2634",
+   "panel": "#4a6a8a",
+   "card": "#ece6d4",
+   "accent": "#d9a441",
+   "text": "#e4e8ec"
+  },
+  "effects": {
+   "spark": "#ffffff",
+   "dust": "#e8e0cc",
+   "blast": "#ff7a2a",
+   "number": "#ffffff"
+  }
+ },
+ "defenders": {
+  "merchant": {
+   "code": "// The merchant weighs silver on a hand balance (no wheat on a quay). A coin jumps when one is paid out.\nfunction draw(me) {\n  let c = me.c\n  if (me.pose == 'dead') { move(0, me.phase * 8) scale(1 + me.phase * 0.2, 1 - me.phase * 0.6) }\n  let tip = wave(me.phase) * 7\n  let hx = 20\n  let hy = -50\n  figure(me, {gear: 'none', hat: 'cap', mark: '', hand: [hx, hy]})\n  // a long coat hem over the tunic\n  outline(1.6)\n  push() move(hx, hy + 3) turn(tip)\n  stick([-15, 0, 15, 0], c.accent, 2.4)\n  pop()\n  let lx = hx - 15 * cos(tip)\n  let ly = hy + 3 - 15 * sin(tip)\n  let rx = hx + 15 * cos(tip)\n  let ry = hy + 3 + 15 * sin(tip)\n  for (let p of [[lx, ly], [rx, ry]]) {\n    line([p[0], p[1], p[0] - 6, p[1] + 14], c.ink, 1) line([p[0], p[1], p[0] + 6, p[1] + 14], c.ink, 1)\n    outline(1.4) blob([p[0] - 8, p[1] + 14, p[0], p[1] + 19, p[0] + 8, p[1] + 14], c.accent)\n  }\n  outline(0) ellipse(lx, ly + 13, 4, 1.6, c.coin) ellipse(lx + 1, ly + 11.5, 3.4, 1.4, lite(c.coin, 0.4))\n  outline(null)\n  hand(hx, hy, c.skin)\n  if (me.pose == 'attack') { coin(34, -70 - (1 - me.phase) * 14, 7) }\n}"
+  },
+  "marine": {
+   "hat": "band",
+   "gear": "crossbow"
+  },
+  "ballista": {
+   "code": "// The ballista is a machine, not a person: a great bow on a wheeled frame; the arms kick when it shoots.\nfunction draw(me) {\n  let c = me.c\n  let kick = me.pose == 'attack' ? (1 - me.phase) : 0\n  let draw_ = me.pose == 'attack' ? 0 : me.charge\n  if (me.pose == 'dead') { alpha(1 - me.phase) move(0, me.phase * 6) }\n  if (me.pose == 'hurt') { move(-2, 0) }\n  shadow(27)\n  let bx = 0 - kick * 5\n  // the frame\n  stick([bx - 26, -4, bx + 4, -30], dark(c.wood, 0.3), 4.5)\n  stick([bx + 18, -4, bx + 2, -30], dark(c.wood, 0.3), 4.5)\n  stick([bx - 26, -30, bx + 34, -40], c.wood, 6)\n  // the bow, seen from the side: two arms, a string drawn back along the stock\n  let pull = bx + 2 - draw_ * 20\n  line([bx + 26, -64, pull, -37, bx + 26, -14], c.paper, 1.4)\n  stick([bx + 26, -64, bx + 34, -52, bx + 34, -26, bx + 26, -14], c.fill, 4.5)\n  outline(0) line([bx + 28, -60, bx + 33.5, -51, bx + 33.5, -40], lite(c.fill, 0.5), 1.4) outline(null)\n  rect(bx + 26, -45, 10, 10, c.metal, 2)\n  if (kick < 0.4) {\n    stick([pull, -38, pull + 44, -45], c.wood, 2.4)\n    outline(1.4) poly([pull + 52, -46.5, pull + 42, -49, pull + 43, -41], c.metal)\n  }\n  // winch and wheels\n  outline(null)\n  circle(bx - 22, -32, 6, c.metal) line([bx - 22, -32, bx - 22 + cos(draw_ * 360) * 9, -32 + sin(draw_ * 360) * 9], c.ink, 2)\n  for (let x of [bx - 20, bx + 14]) { circle(x, -8, 9, c.wood) outline(0) circle(x, -8, 3, c.metal) line([x - 6, -8, x + 6, -8], dark(c.wood, 0.5), 1.4) line([x, -14, x, -2], dark(c.wood, 0.5), 1.4) outline(null) }\n}",
+   "shot": {
+    "shape": "line",
+    "fill": "#e8dcc0",
+    "size": 5,
+    "trail": "#ffffff"
+   }
+  },
+  "net": {
+   "code": "// A weighted net spread on the planks; its corners lift when it is armed.\nfunction draw(me) {\n  let c = me.c\n  let a = me.charge >= 1 ? 1 : 0.55\n  if (me.pose == 'dead') { alpha(1 - me.phase) } else { alpha(a) }\n  outline(1.5)\n  ellipse(0, -3, 30, 11, mix(c.ground, c.ink, 0.35))\n  outline(0)\n  for (let x of [-20, -10, 0, 10, 20]) { line([x * 0.7, -13, x, 7], c.paper, 1.1) }\n  for (let y of [-9, -5, -1, 3]) { arc(0, y - 26, 38, 60, 120, c.paper, 1.1) }\n  outline(1.2)\n  for (let p of [[-27, -3], [27, -3], [-14, 6], [14, 6], [0, -14]]) { circle(p[0], p[1], 3, c.metal) }\n  if (me.charge < 1) { alpha(1) arc(0, -3, 12, -90, -90 + 360 * me.charge, '#ffffff', 2.4) }\n}"
+  }
+ },
+ "attackers": {
+  "deckhand": {
+   "gear": "pole",
+   "hat": "band"
+  },
+  "boarder": {
+   "gear": "sword",
+   "hat": "hood"
+  },
+  "captain": {
+   "code": "// The captain: the kit's heavy figure with a cutlass, under a cocked hat with a plume, in a long coat.\nfunction draw(me) {\n  let c = me.c\n  let w = me.pose == 'walk' ? wave(me.phase) : 0\n  if (me.pose == 'dead') { move(me.phase * 8, 0) turn(me.phase * 70) }\n  shadow(26)\n  blob([-18, -40, -24, -10 + w * 2, -12, -4, -8, -34], dark(c.fill, 0.45))\n  figure(me, {gear: 'sword', hat: 'none', plate: false})\n  let hx = 9\n  let hy = -60\n  if (me.pose == 'hurt') { hx = 4 hy = -59 }\n  blob([hx - 19, hy + 3, hx - 12, hy - 9, hx, hy - 13, hx + 14, hy - 9, hx + 22, hy + 2, hx + 2, hy - 3], '#22283a')\n  outline(0) line([hx - 15, hy + 1, hx + 1, hy - 5, hx + 18, hy], c.accent, 1.8) outline(1.4)\n  blob([hx - 8, hy - 9, hx - 20, hy - 26, hx - 30, hy - 16, hx - 20, hy - 14, hx - 12, hy - 5], '#e8e8f0')\n  circle(hx + 3, hy - 6, 2.6, c.accent)\n}"
+  }
+ }
+}

@@ -1,0 +1,71 @@
+{
+ "id": "field_critters",
+ "name": "Hedgerow critters",
+ "for": "field",
+ "kit": "kit_critters",
+ "note": "The same rules drawn by another kit: every figure here comes from kit_critters, none from the storybook kit.",
+ "style": {
+  "palette": {
+   "ink": "#33261c",
+   "shadow": "#2a2238",
+   "light": "#fff6cc",
+   "wood": "#8a6238",
+   "straw": "#e8c860",
+   "metal": "#b4bcc8",
+   "accent": "#e8b03a",
+   "paper": "#f8f0d8",
+   "cloth": [
+    "#e8a23c",
+    "#4f8fc8",
+    "#9a7ad0",
+    "#c9864a",
+    "#6aa84a",
+    "#d85a4a",
+    "#58b0a8"
+   ],
+   "cloth_foe": [
+    "#8a6a52",
+    "#6e5a6a",
+    "#5f6a4a",
+    "#7a4a3a"
+   ]
+  },
+  "outline": 2.2,
+  "shading": "two_tone",
+  "ground": {
+   "kind": "grass",
+   "colours": [
+    "#6f9440",
+    "#7aa04a"
+   ]
+  },
+  "backdrop": {
+   "kind": "hills",
+   "sky": [
+    "#9cc8e0",
+    "#e8ecc8"
+   ],
+   "foliage": "#4f8a3a",
+   "glow": "#fff8d0"
+  },
+  "coin": {
+   "kind": "gem",
+   "colour": "#e8b03a",
+   "mark": ""
+  },
+  "font": "sans",
+  "banner": {
+   "colour": "#4f8a3a",
+   "text": "#fff8dc"
+  },
+  "ui": {
+   "bg": "#22301c",
+   "panel": "#5a7a3a",
+   "card": "#f4ecc8",
+   "accent": "#e8b03a",
+   "text": "#eef0d8"
+  }
+ },
+ "defenders": {},
+ "attackers": {}
+}

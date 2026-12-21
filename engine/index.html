@@ -1,0 +1,759 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>loading</title>
+<!-- installing as an app is separate: this block, app/ and sw.js -->
+<link rel="manifest" href="app/manifest.webmanifest">
+<meta name="theme-color" content="#2b2016">
+<link rel="apple-touch-icon" href="app/icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<style>
+  :root { --ink: #3a2719; --cream: #f6e8c4; --gold: #f2c63c; --wood: #8c6234; }
+  /* the interface takes its colours, its font and its coin from the active style sheet (see dressPage) */
+  body { margin: 0; min-height: 100vh; background: var(--bg, #2b2016) radial-gradient(ellipse 120% 70% at 50% 0%, var(--bg-hi, #5a4128) 0%, var(--bg, #33261a) 55%, var(--bg-lo, #1f1710) 100%) no-repeat; color: var(--text, #f3e6c8); font: 15px/1.35 Georgia, "Palatino Linotype", "Book Antiqua", "URW Bookman", "Times New Roman", serif; font-family: var(--font, Georgia, serif); display: flex; flex-direction: column; align-items: center; }
+  #top { display: flex; flex-direction: column; align-items: center; margin: 5px 0 0; }
+  h1 { font-size: 23px; line-height: 1.15; margin: 0; font-weight: 700; letter-spacing: 0.5px; color: var(--title, #ffe9a8); text-shadow: 0 2px 0 #1a120b, 0 0 14px #f2c63c40; font-variant: small-caps; }
+  h1::before, h1::after { content: ""; display: inline-block; width: 70px; height: 2px; vertical-align: middle; margin: 0 14px; background: linear-gradient(to right, transparent, var(--gold)); border-radius: 2px; }
+  h1::after { transform: scaleX(-1); }
+  .row { display: flex; gap: 7px; align-items: stretch; margin: 4px 0; flex-wrap: wrap; justify-content: center; }
+  button, label.btn, a.btn, select.btn { font: inherit; font-weight: 700; font-size: 13px; color: #fff3d6; text-shadow: 0 1px 0 #3a2719; background: linear-gradient(var(--panel-hi, #b17c45), var(--wood) 60%, var(--panel-lo, #77491f)); text-decoration: none; border: 2px solid var(--ink); border-radius: 10px; padding: 4px 10px; cursor: pointer; text-align: left;
+    box-shadow: inset 0 1px 0 #e0b276, inset 0 -3px 0 #5e3b1c, 0 2px 0 #140d07; transition: transform 0.08s, filter 0.12s; }
+  button:hover, label.btn:hover { filter: brightness(1.12); }
+  button:active, label.btn:active { transform: translateY(2px); box-shadow: inset 0 1px 0 #e0b276, inset 0 -1px 0 #5e3b1c, 0 0 0 #140d07; }
+  select.btn { appearance: none; -webkit-appearance: none; padding-right: 12px; max-width: 190px; } select.btn option { color: #2b2016; background: #f6e8c4; text-shadow: none; }
+  button.sel { border-color: var(--ink); background: linear-gradient(var(--gold-hi, #ffe28a), var(--gold) 55%, var(--gold-lo, #d9a020)); color: var(--ink); text-shadow: 0 1px 0 #fff3c0; box-shadow: inset 0 1px 0 #fff6c8, inset 0 -3px 0 #b07f18, 0 2px 0 #140d07; }
+  button small { display: block; color: #b8b49c; }
+  /* unit cards: small parchment cards with a framed portrait, a name and a price */
+  #unitrow { align-items: center; }
+  #units { gap: 6px !important; }
+  #units button { position: relative; display: flex; flex-direction: column; align-items: center; padding: 4px 5px 4px; min-width: 72px; font-size: 12px; line-height: 1.2; text-align: center; color: var(--ink); text-shadow: none;
+    background: linear-gradient(var(--card-hi, #fbf1d6), var(--cream) 70%, var(--card-lo, #dcc48e)); border-radius: 11px; box-shadow: inset 0 0 0 2px #fff8e2, inset 0 -3px 0 #c5a769, 0 3px 0 #140d07; }
+  #units canvas { border: 2px solid var(--ink); border-radius: 8px; flex: none; width: 50px; height: 50px; box-shadow: none; max-width: none;
+    background: radial-gradient(ellipse 80% 34% at 50% 100%, var(--ground, #8fb45a) 0 96%, transparent 100%), linear-gradient(var(--sky, #a9d2ea), var(--sky2, #f4ecd0) 78%); }
+  #units span { font-weight: 700; margin-top: 2px; white-space: nowrap; }
+  #units b { display: inline-flex; align-items: center; gap: 4px; margin-top: 1px; padding: 0 7px 0 3px; border-radius: 9px; background: #3a2719; color: #ffe9a8; font-size: 12px; line-height: 17px; }
+  #units b::before { content: ""; width: 13px; height: 13px; background: var(--coin-img) center / contain no-repeat; }
+  #units i.key { position: absolute; left: -5px; top: -6px; width: 17px; height: 17px; border-radius: 50%; background: #b0452e; color: #fff3d6; border: 2px solid var(--ink); font: 700 11px/17px Georgia, serif; text-align: center; font-style: normal; z-index: 1; }
+  #units button.sel { transform: translateY(-4px); box-shadow: inset 0 0 0 2px #fff8e2, inset 0 -3px 0 #c5a769, 0 0 0 3px var(--gold), 0 7px 0 #140d07, 0 0 16px #f2c63c90; background: linear-gradient(#ffffff, var(--card-hi, #f6e3b0) 70%, var(--cream)); }
+  #units button.poor { filter: grayscale(0.75) brightness(0.72); }
+  #units button.poor b { color: #ff9a86; }
+  #picknote { color: #e9dcb8; min-height: 19px; line-height: 1.3; font-style: italic; font-size: 14px; }
+  #story { font-size: 13px; line-height: 1.25; color: #cdbf9c; max-width: 820px; text-align: center; min-height: 16px; font-style: italic; }
+  #grain { position: relative; font-size: 18px; font-weight: 700; padding: 7px 12px 7px 40px; min-width: 70px; color: #ffe9a8; text-shadow: 0 1px 0 #1a120b; background: linear-gradient(#4a3524, #33241a); border: 2px solid var(--ink); border-radius: 12px; box-shadow: inset 0 1px 0 #7a5a3a, 0 2px 0 #140d07; white-space: nowrap; }
+  #grain::before { content: ""; position: absolute; left: 7px; top: 50%; width: 26px; height: 26px; margin-top: -13px; background: var(--coin-img) center / contain no-repeat; }
+  #grain.bump { animation: bump 0.35s; }
+  @keyframes bump { 30% { transform: scale(1.14); filter: brightness(1.3); } }
+  #msg { min-height: 18px; line-height: 1.3; color: #ffd76a; font-weight: 700; font-size: 14px; text-shadow: 0 1px 0 #1a120b; }
+  #report { max-width: 760px; margin: 1px 0; font-size: 12.5px; color: #cdbf9c; text-align: center; }
+  #report.bad { color: #ff9a86; } #report.good { color: #b9dc90; }
+  #report ul { margin: 2px 0; padding-left: 20px; text-align: left; }
+  canvas { max-width: 98vw; height: auto; width: var(--cw, auto); }
+  #c { border: 3px solid var(--ink); border-radius: 14px; cursor: pointer; box-shadow: 0 0 0 4px var(--wood), 0 0 0 6px var(--ink), 0 12px 26px #000a; margin: 6px 0 8px; box-sizing: content-box; background: #33261a; }
+  /* the day: a rope of time with a pennant at each charge */
+  #day { width: 720px; max-width: 96vw; height: 12px; background: #1f1710; border: 2px solid var(--ink); border-radius: 8px; position: relative; margin: 8px 0 2px; box-shadow: inset 0 2px 3px #000a, 0 1px 0 #6a4e30; }
+  #dayfill { position: relative; height: 100%; width: 0; border-radius: 6px; background: linear-gradient(#ff9a5a, #d9482e 55%, #a82e22); box-shadow: inset 0 1px 0 #ffc89a; min-width: 6px; }
+  #dayfill::after { content: ""; position: absolute; right: -8px; top: -5px; width: 18px; height: 18px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #ffd0b0, #d9482e 55%, #7a1e18); border: 2px solid var(--ink); box-sizing: border-box; }
+  .daymark { position: absolute; top: -9px; bottom: -2px; width: 3px; margin-left: -1px; background: var(--ink); border-radius: 2px; }
+  .daymark::after { content: ""; position: absolute; left: 3px; top: 0; border: 5px solid transparent; border-left: 9px solid var(--gold); border-right: 0; filter: drop-shadow(0 0 0.5px #3a2719) drop-shadow(0 1px 0 #3a2719); }
+  .daymark:last-child::after { border-left-color: #e0553c; }
+  #codebox { max-width: 860px; width: 96vw; color: #cdbf9c; margin-top: 6px; } #code { background: #1a130c; padding: 10px; border-radius: 8px; overflow: auto; max-height: 360px; font: 13px/1.4 ui-monospace, Menlo, Consolas, monospace; color: #e9dcb8; border: 2px solid var(--ink); }
+  #help { color: #b5a684; margin: 6px 0 14px; max-width: 760px; text-align: center; font-size: 13px; }
+</style>
+</head>
+<body>
+<header id="top">
+<h1 id="title"></h1>
+<div class="row" id="tools">
+  <span id="packs" class="row" style="margin:0"></span>
+  <label class="btn">Load a pack file<input id="file" type="file" accept=".json,application/json" hidden></label>
+  <select id="artpick" class="btn" title="The look of this set: change it at any time, the day goes on"></select>
+  <label class="btn">Load an art file<input id="artfile" type="file" accept=".json,application/json" hidden></label>
+  <a id="concept" class="btn" target="_blank" rel="noopener" title="One picture of this set's whole look, before playing">Concept sheet</a>
+  <button id="pause">Pause</button>
+  <button id="speed">Speed ×1</button>
+  <button id="again">New day</button>
+  <button id="sound">Sound on</button>
+</div>
+</header>
+<div id="report"></div>
+<div id="story"></div>
+<div class="row" id="unitrow">
+  <div id="grain"></div>
+  <span id="units" class="row" style="margin:0"></span>
+</div>
+<div id="picknote"></div>
+<div id="day"><div id="dayfill"></div><div id="marks"></div></div>
+<div id="msg"></div>
+<canvas id="c" width="720" height="400"></canvas>
+<details id="codebox"><summary>Unit code in this pack</summary><pre id="code"></pre></details>
+<div id="help">Pick a unit (or press its number), then click a cell. Click a coin to pick it up before it fades. Right-click removes a unit. Space pauses. Attackers come from the right; one past the left edge loses the day.</div>
+
+<script type="module">
+// The page knows no story. It draws whatever pack is loaded; all pack text goes in as plain text.
+import { loadPack, newGame, place, remove, step, collect } from './engine.js'
+import { makePlayer, renderLoudness } from './sound.js'
+import * as art from './art.js'                 // figures, tools, props and small effects
+import { loadArt, loadKit, fitArt, readIndex, LIMITS as ART_LIMITS } from './artpack.js'   // art packs and kits: the look as add-on files, checked like a rule pack
+import { makeSkin } from './skin.js'            // the current pack as it is drawn now: by an art pack, by a kit alone, or as tokens
+import { paintSky, paintLand, paintFront, paintCloud } from './scene.js'   // the place, painted once per stage
+
+// The view: the board is seen from the front and a little above. Far lanes are drawn narrower and
+// higher up; figures stand on their lane and cover part of the lane behind. The rules stay a flat grid.
+const CELL = 84, ROWH = 62, TOP = 124, SIDE = 64, FAR = 0.82, FEET = 0.66, HZ = TOP - 12
+// canvas pixels per board pixel: the screen's own density up to 2. `?rs=1` or `?rs=2` fixes it; otherwise
+// a device that cannot keep up is given the plainer picture (see `tune` below).
+const RS_ASKED = Number(new URLSearchParams(location.search).get('rs'))
+let RS = Math.min(2, Math.max(1, RS_ASKED || window.devicePixelRatio || 1)), lod = 1
+let W = 0, H = 0                                                       // the board picture's size in board pixels
+const cv = document.getElementById('c'), board2d = cv.getContext('2d')
+let g = board2d
+const player = makePlayer()
+const fx = []                 // page-only effects: puffs and floating numbers
+let seen = new Map()          // attacker id -> { hp, x, row, r } from the last frame, for hit flashes and puffs
+const $ = (id) => document.getElementById(id)
+const el = (tag, text, cls) => { const e = document.createElement(tag); if (text !== undefined) e.textContent = text; if (cls) e.className = cls; return e }
+const q = new URLSearchParams(location.search)
+let seed = Number(q.get('seed')) || (Date.now() % 100000)
+const packs = []            // loaded packs, in button order
+let pack, s, pick, speed = 1, hover = null, flash = '', paused = true, begun = false, ended = false
+const arts = []             // art packs that passed the loader, whatever rule pack they dress
+const kits = new Map()      // kits that passed the loader: id -> kit; the default kit also under ''
+const artChoice = new Map() // rule pack id -> the look chosen for it: an art pack id, 'kit:<id>', 'tokens', or '' (the default kit)
+const artLog = []           // art that was refused, and why
+let skin = null             // the current pack as it is drawn: style sheet, dressed units, recorded drawings
+
+function report(kind, head, lines = []) {
+  const r = $('report'); r.className = kind; r.replaceChildren()
+  if (!head) return
+  r.append(el('div', head))
+  if (lines.length) { const ul = el('ul'); for (const l of lines.slice(0, 12)) ul.append(el('li', l)); r.append(ul) }
+}
+
+// The judge plays whole days, which can take seconds, so it runs in a worker and the page keeps
+// drawing. A judge that does not answer in time is stopped and the pack is refused.
+const JUDGE_LIMIT_MS = 30000
+let worker = null, asked = 0
+function askJudge(raw) {
+  return new Promise((resolve) => {
+    worker ??= new Worker('./judge-worker.js', { type: 'module' })
+    const n = ++asked, w = worker
+    const stop = (reason) => { w.terminate(); if (worker === w) worker = null; resolve({ verdict: 'broken', reason, wins: 0, days: 10 }) }
+    const timer = setTimeout(() => stop('checking it took too long'), JUDGE_LIMIT_MS)
+    const onMsg = (e) => { if (e.data.n !== n) return; clearTimeout(timer); w.removeEventListener('message', onMsg); resolve(e.data.verdict) }
+    w.addEventListener('message', onMsg)
+    w.addEventListener('error', () => { clearTimeout(timer); stop('the checker failed') }, { once: true })
+    w.postMessage({ n, raw, days: 10 })
+  })
+}
+
+// Takes raw pack data from anywhere, checks it, plays it in the background, and only then offers it.
+async function admit(raw, from) {
+  const { ok, errors, pack: p } = loadPack(raw)
+  if (!ok) { report('bad', `${from}: refused, ${errors.length} problem(s)`, errors); return null }
+  report('', `${from}: checking it by playing 10 days…`)
+  const v = await askJudge(raw)
+  window.LAST_VERDICT = { from, id: p.id, verdict: v.verdict, reason: v.reason }
+  if (v.verdict === 'broken' || v.verdict === 'no threat') { report('bad', `${from}: ${v.verdict}: ${v.reason}`); return null }
+  const i = packs.findIndex((x) => x.id === p.id)
+  if (i >= 0) packs[i] = p; else packs.push(p)
+  p.verdict = v
+  for (const a of artsFor(p)) { const e = fitArt(a, p); if (e.length) { arts.splice(arts.indexOf(a), 1); artLog.push(`arts/${a.id}: refused: ${e[0]}`) } }   // art that was waiting for this pack
+  artChoice.delete(p.id)
+  drawPackButtons()
+  return p
+}
+function drawPackButtons() {
+  $('packs').replaceChildren(...packs.map((p) => {
+    const b = el('button', p.name); b.dataset.pack = p.id
+    b.onclick = () => start(p, seed)
+    return b
+  }))
+}
+
+function start(p, sd) {
+  pack = p; seed = sd; s = newGame(pack, seed); pick = Object.keys(pack.defenders)[0]
+  flash = ''; paused = true; begun = false; fx.length = 0; seen = new Map(); seenU = new Map(); seenD = new Map(); ended = false; shake = 0; calls = 0; callT = 0; cv.style.transform = ''
+  player.setTune(pack.music)
+  dressUp(artChoice.has(pack.id) ? artChoice.get(pack.id) : defaultArt(pack), false)
+  W = s.cols * CELL + 2 * SIDE; H = TOP + s.rows * ROWH + 28
+  cv.style.setProperty('--cw', W + 'px')
+  sizeBoard()
+  $('day').style.width = (W - 40) + 'px'
+  const total = s.arrivals.at(-1)?.at ?? 1
+  $('marks').replaceChildren(...[...pack.waves.surges, pack.waves.last].map((w) => { const m = el('div', undefined, 'daymark'); m.style.left = (w.at / total * 100) + '%'; return m }))
+  $('title').textContent = pack.name
+  $('story').textContent = pack.story
+  for (const b of $('packs').children) b.classList.toggle('sel', b.dataset.pack === pack.id)
+  const coded = [...Object.values(pack.defenders), ...Object.values(pack.attackers)].filter((d) => d.prog)
+  $('codebox').hidden = !coded.length
+  $('codebox').firstElementChild.textContent = `Unit code in this pack (${coded.length} units run their own program)`
+  $('code').textContent = coded.map((d) => `=== ${d.name} ===\n${d.code}`).join('\n\n')
+  tell()
+}
+function tell() {             // the line under the title: the judge's verdict on the rules, then anything the art could not do
+  const v = pack.verdict, bad = skin.errors
+  report(v.verdict === 'playable' && !bad.length ? 'good' : 'bad', `Checked by playing ${v.days} days: ${v.verdict} (${v.reason}).` + (bad.length ? ` Look "${skin.name}": ${bad.length} part(s) could not be drawn and are shown as plain tokens:` : ''), bad)
+}
+
+// ---- art packs. The rules never see them: an art pack only changes what draw() paints.
+const artsFor = (p) => arts.filter((a) => a.for === p.id)
+const defaultArt = (p) => { const asked = q.get('art') || ''; return asked === 'none' ? '' : asked === 'tokens' || asked.startsWith('kit:') ? asked : (artsFor(p).find((a) => a.id === asked) || artsFor(p)[0])?.id || '' }
+// Takes raw art-pack data from anywhere and checks it. A refused art pack changes nothing.
+function admitArt(raw, from, asDefault = false) {
+  if (raw && raw.kind === 'kit') {              // a kit: the figure art itself. Art packs loaded after it may use it.
+    const r = loadKit(raw)
+    window.LAST_ART = { from, ok: r.ok, errors: r.errors, kit: r.ok ? r.kit.id : '' }
+    if (!r.ok) { artLog.push(`${from}: refused: ${r.errors[0]}`); return null }
+    kits.set(r.kit.id, r.kit); if (asDefault) kits.set('', r.kit)
+    return r.kit
+  }
+  const { ok, errors, art: a } = loadArt(raw, kits)
+  const p = ok ? packs.find((x) => x.id === a.for) : null, misfit = p ? fitArt(a, p) : []
+  window.LAST_ART = { from, ok: ok && !misfit.length, errors: ok ? misfit : errors }
+  if (!ok || misfit.length) { artLog.push(`${from}: refused: ${(ok ? misfit : errors)[0]}`); return null }
+  const i = arts.findIndex((x) => x.id === a.id)
+  if (i >= 0) arts[i] = a; else arts.push(a)
+  return a
+}
+// Puts a look on the current pack. The day is not touched: only pictures are rebuilt.
+function dressUp(artId, rebuild = true) {
+  artId = String(artId || '')
+  const a = arts.find((x) => x.id === artId && x.for === pack.id) || null
+  const kit = a ? a.kit : artId === 'tokens' ? null : kits.get(artId.startsWith('kit:') ? artId.slice(4) : '') || null     // no art pack: a kit alone draws the units
+  const choice = a ? a.id : kit ? 'kit:' + kit.id : 'tokens'
+  artChoice.set(pack.id, choice)
+  const mine = skin = makeSkin(pack, a, 'arts/', kit); skin.use()
+  // every unit is drawn once in every pose, a unit at a time between frames; one that fails becomes a token and is listed
+  skin.checkSlowly((bad) => { if (bad && skin === mine) { stamps.clear(); drawCards(); tell() } })
+  skin.loadImages(() => { stamps.clear(); drawCards() }).then(() => { if (skin.errors.length) tell() })
+  dressPage(); drawCards()
+  const sel = $('artpick')
+  sel.replaceChildren(...[...artsFor(pack).map((x) => [x.id, 'Look: ' + x.name]), ...[...kits].filter(([id]) => id).map(([id, k]) => ['kit:' + id, 'Kit alone: ' + k.name]), ['tokens', 'No art: plain tokens']].map(([id, name]) => { const o = el('option', name); o.value = id; return o }))
+  sel.value = choice
+  $('concept').href = `concept.html?pack=${encodeURIComponent(pack.id)}&art=${encodeURIComponent(a ? a.id : kit ? 'kit:' + kit.id : 'tokens')}`
+  if (rebuild) { buildScene(); stamps.clear(); tell() }
+}
+function dressPage() {        // the interface in the style's colours, font and coin
+  const st = skin.style, u = st.ui, r = document.documentElement.style, m = art.mix
+  const vars = { ink: st.palette.ink, cream: u.card, gold: u.accent, wood: u.panel, bg: u.bg, text: u.text, title: m(u.accent, '#ffffff', 0.45), font: art.FONT,
+    'bg-hi': m(u.bg, u.panel, 0.45), 'bg-lo': m(u.bg, '#000000', 0.3), 'panel-hi': m(u.panel, '#ffffff', 0.25), 'panel-lo': m(u.panel, '#000000', 0.22), 'gold-hi': m(u.accent, '#ffffff', 0.45), 'gold-lo': m(u.accent, '#000000', 0.18),
+    'card-hi': m(u.card, '#ffffff', 0.45), 'card-lo': m(u.card, u.panel, 0.22), sky: st.backdrop.sky[0], sky2: st.backdrop.sky[1], ground: st.ground.colours[1] }
+  for (const [k, v] of Object.entries(vars)) r.setProperty('--' + k, v)
+  const c = document.createElement('canvas'); c.width = c.height = 52
+  const x = c.getContext('2d'); art.use(x); art.coin(26, 26, st.coin.kind === 'coin' ? 21 : 19, null, 0, -1); art.use(g)
+  r.setProperty('--coin-img', `url(${c.toDataURL()})`)
+}
+function drawCards() {        // the unit cards, each with a portrait drawn by the current look
+  $('units').replaceChildren(...Object.entries(skin.D).map(([kind, d], i) => {
+    const b = el('button'); b.dataset.kind = kind
+    const pc = el('canvas'); pc.width = 100; pc.height = 100
+    const px = pc.getContext('2d'); px.textAlign = 'center'; px.textBaseline = 'middle'; px.scale(2, 2); px.translate(d.look.shape === 'round' && d.look.gear !== 'none' && !skin.coded('defender', kind) ? 20 : 25, 47); px.scale(0.56, 0.56)
+    art.use(px); skin.defender(kind, null, { t: 0 }); art.use(g)
+    b.title = d.note
+    b.append(el('i', String((i + 1) % 10), 'key'), pc, el('span', d.name), el('b', String(d.cost)))
+    b.onclick = () => { pick = kind }
+    return b
+  }))
+}
+$('artpick').onchange = (e) => dressUp(e.target.value)
+$('artfile').onchange = async (e) => {
+  const f = e.target.files[0]; e.target.value = ''
+  if (!f) return
+  if (f.size > ART_LIMITS.file) return report('bad', `${f.name}: refused, the file is larger than ${ART_LIMITS.file / 1000} KB`)
+  let raw
+  try { raw = JSON.parse(await f.text()) } catch (err) { return report('bad', `${f.name}: not readable JSON (${err.message})`) }
+  const a = admitArt(raw, f.name)
+  if (!a) return report('bad', `${f.name}: refused, ${window.LAST_ART.errors.length} problem(s). The look is unchanged.`, window.LAST_ART.errors)
+  if (a.kind === 'kit') { dressUp('kit:' + a.id); return report('good', `${f.name}: the kit "${a.name}" now draws every unit of this stage. Art packs loaded from now on may use it.`) }
+  if (a.for === pack.id) dressUp(a.id)
+  else report('good', `${f.name}: the look "${a.name}" dresses the pack "${a.for}"` + (packs.some((p) => p.id === a.for) ? '; open that stage to see it.' : ', which is not loaded; it will be offered when that pack is.'))
+}
+function put(kind, row, col) {
+  const why = place(s, kind, row, col)
+  if (!why && !begun) { begun = true; paused = false }
+  player.sfx(why ? 'no' : 'place')
+  return why
+}
+
+$('file').onchange = async (e) => {
+  const f = e.target.files[0]; e.target.value = ''
+  if (!f) return
+  if (f.size > 200000) return report('bad', `${f.name}: refused, the file is larger than 200 KB`)
+  let raw
+  try { raw = JSON.parse(await f.text()) } catch (err) { return report('bad', `${f.name}: not readable JSON (${err.message})`) }
+  const p = await admit(raw, f.name)
+  if (p) start(p, seed)
+}
+$('speed').onclick = () => { speed = speed === 1 ? 2 : speed === 2 ? 4 : 1 }
+$('again').onclick = () => start(pack, seed + 1)
+$('pause').onclick = () => { if (begun) paused = !paused }
+$('sound').onclick = () => { player.start(); player.setOn(!player.on) }
+addEventListener('pointerdown', () => player.start(), { capture: true })
+addEventListener('keydown', () => player.start(), { capture: true })
+addEventListener('keydown', (e) => {
+  if (e.key === ' ') { e.preventDefault(); $('pause').onclick() }
+  const kind = Object.keys(pack.defenders)[e.key === '0' ? 9 : Number(e.key) - 1]
+  if (kind) pick = kind
+})
+
+// ---- board <-> screen. x in cells, d = depth in lanes (0 = far edge of the board).
+// All drawing is in board pixels (W by H); the canvas itself holds RS times as many for sharp screens.
+const k = (d) => FAR + (1 - FAR) * d / s.rows
+const sx = (x, d) => W / 2 + (x - s.cols / 2) * CELL * k(d)
+const sy = (d) => TOP + d * ROWH
+function pointOf(e) { const b = cv.getBoundingClientRect(); return { px: (e.clientX - b.left) * W / b.width, py: (e.clientY - b.top) * H / b.height } }
+function cellOf({ px, py }) {
+  const d = (py - TOP) / ROWH
+  return { row: Math.floor(d), col: Math.floor((px - W / 2) / (CELL * k(d)) + s.cols / 2) }
+}
+const onBoard = (c) => c && c.row >= 0 && c.row < s.rows && c.col >= 0 && c.col < s.cols
+const dropPos = (d) => { const dep = d.row + FEET; return { x: sx(d.x, dep), y: sy(dep) - 20 * k(dep) - Math.abs(Math.sin((DROP_BOUNCE - d.t) * 3)) * 6 } }
+const DROP_BOUNCE = 100
+function dropUnder({ px, py }) {
+  // on a small screen the board is drawn smaller, so the finger's target grows to stay about 24 px wide
+  const reach = Math.max(26, 24 * W / cv.getBoundingClientRect().width)
+  let best = null
+  for (const d of s.drops) { const p = dropPos(d), far = Math.hypot(px - p.x, py - p.y); if (far < reach && (!best || far < best.far)) best = { d, far } }
+  return best?.d
+}
+const nextPack = () => packs[packs.indexOf(pack) + 1]
+cv.onmousemove = (e) => { const p = pointOf(e); hover = cellOf(p); overDrop = !!dropUnder(p) }
+cv.onmouseleave = () => { hover = null }
+cv.onclick = (e) => {
+  if (s.status === 'won' && nextPack()) return start(nextPack(), seed)
+  const p = pointOf(e), d = dropUnder(p)
+  if (d) {                                           // a coin under the pointer is picked up first
+    const pos = dropPos(d), got = collect(s, d.id)
+    if (got) {
+      player.sfx('coin')
+      add({ kind: 'coinfly', x: pos.x, y: pos.y, amount: d.amount, life: 0.55 })
+      add({ kind: 'text', x: pos.x, y: pos.y - 14, text: '+' + got, life: 1.0, size: 19, col: '#ffe36a', rise: 34 })
+      add({ kind: 'spark', x: pos.x, y: pos.y, r: 20, life: 0.3, col: '#fff6c0' })
+      for (let i = 0; i < 5; i++) add({ kind: 'bit', x: pos.x, y: pos.y, vx: Math.cos(i * 1.26 + 0.4) * 70, vy: Math.sin(i * 1.26 + 0.4) * 70 - 50, life: 0.45, col: '#ffe98a', star: true })
+      const gr = $('grain'); gr.classList.remove('bump'); void gr.offsetWidth; gr.classList.add('bump')
+    }
+    flash = ''; return
+  }
+  const c = cellOf(p)
+  flash = onBoard(c) ? put(pick, c.row, c.col) : ''
+}
+cv.oncontextmenu = (e) => { e.preventDefault(); const c = cellOf(pointOf(e)); remove(s, c.row, c.col) }
+let overDrop = false, lastDraw = 0, anim = 0, shake = 0, endT = 0, calls = 0, callT = 0
+const add = (e) => { e.t = e.life; if (fx.length > 220) fx.splice(0, 30); fx.push(e) }
+const said = new Map()
+const say = (id, text) => { if (said.get(id) !== text) { said.set(id, text); $(id).textContent = text } }   // the page's text is only touched when it changes
+const SERIF = 'Georgia, "Palatino Linotype", "Book Antiqua", "Times New Roman", serif'
+
+function quad(x0, x1, d0, d1) {
+  g.beginPath(); g.moveTo(sx(x0, d0), sy(d0)); g.lineTo(sx(x1, d0), sy(d0)); g.lineTo(sx(x1, d1), sy(d1)); g.lineTo(sx(x0, d1), sy(d1)); g.closePath()
+}
+const line = (...p) => { g.beginPath(); g.moveTo(p[0], p[1]); for (let i = 2; i < p.length; i += 2) g.lineTo(p[i], p[i + 1]); g.stroke() }
+// Everything that stands is drawn in its own small frame: feet at (0, 0), up is negative y.
+function standing(x, row, fn) { const d = row + FEET, sc = k(d); g.save(); g.translate(sx(x, d), sy(d)); g.scale(sc, sc); fn(); g.restore() }
+const feet = (x, row) => [sx(x, row + FEET), sy(row + FEET)]
+
+// ---- the place is painted once per stage into three layers (scene.js) and copied each frame
+function sizeBoard() { cv.width = Math.round(W * RS); cv.height = Math.round(H * RS); buildScene(); stamps.clear() }
+// Keeping up: if frames run slow for a few seconds of play, first halve the canvas density, then
+// repaint figures half as often. It only ever steps down, and never when `?rs=` fixed the density.
+let slowMs = 0, slowN = 0, slowHits = 0
+function tune(ms) {
+  if (RS_ASKED || paused || !begun || ms > 250) return
+  slowMs += ms
+  if (++slowN < 90) return
+  slowHits = slowMs / slowN > 24 ? slowHits + 1 : 0; slowMs = 0; slowN = 0
+  if (slowHits < 3) return
+  slowHits = 0
+  if (RS > 1) { RS = 1; sizeBoard() } else if (lod < 2) lod = 2
+}
+let skyL, landL, frontL, clouds = [], liveBits = { smoke: [] }
+function layer(w, h) { const c = document.createElement('canvas'); c.width = Math.ceil(w * RS); c.height = Math.ceil(h * RS); const x = c.getContext('2d'); x.scale(RS, RS); x.textAlign = 'center'; x.textBaseline = 'middle'; return { c, x, w, h } }
+const blit = (l, x = 0, y = 0) => g.drawImage(l.c, x, y, l.w, l.h)
+function buildScene() {
+  let seedN = 7; for (const ch of pack.id) seedN = (seedN * 31 + ch.charCodeAt(0)) >>> 0
+  const st = skin.style, bd = st.backdrop
+  const e = { W, H, TOP, HZ, st, sky: bd.sky, backdrop: bd.kind, far: bd.far, foliage: bd.foliage, water: bd.water, glow: bd.glow, base: st.ground.colours[0], ground: st.ground.colours, kind: st.ground.kind, time: st.time, weather: st.weather, rows: s.rows, cols: s.cols, sx, sy, k, seed: seedN }
+  skyL = layer(W, HZ + 30); paintSky(skyL.x, e)
+  landL = layer(W, H); liveBits = paintLand(landL.x, e)
+  art.use(landL.x); skin.decorate(e); art.use(g)                 // the art pack's own scene code, once
+  frontL = layer(W, H); paintFront(frontL.x, e)
+  clouds = [[170, 58], [120, 44], [220, 70]].map(([w, h], i) => { const l = layer(w, h); paintCloud(l.x, w, h, seedN + i * 17, e.sky, st.time); return l })
+}
+// what moves in the backdrop: clouds (before the land is laid over them), then sails, smoke, water, birds
+function skyLife(now) {
+  for (let i = 0; i < 5; i++) { const l = clouds[i % 3], x = ((now * (2.5 + i * 1.3) + i * 263) % (W + 320)) - 240; g.globalAlpha = 0.92 - (i % 2) * 0.2; blit(l, x, 2 + (i * 29) % 46) }
+  g.globalAlpha = 1
+}
+// rain or snow falling over the board; where each flake is follows from the clock alone
+function weatherLife(now) {
+  const wth = skin.style.weather
+  if (wth === 'snow') { g.fillStyle = 'rgba(255,255,255,0.85)'; for (let i = 0; i < 70; i++) { const sp = 22 + (i % 5) * 9, y = ((now * sp + i * 97) % (H + 20)) - 10, x = ((i * 173.3 + Math.sin(now * 0.8 + i) * 14 + now * 6) % (W + 20)) - 10; g.beginPath(); g.arc(x, y, 1.1 + (i % 3) * 0.7, 0, 7); g.fill() } }
+  else if (wth === 'rain') { g.strokeStyle = 'rgba(220,232,255,0.42)'; g.lineWidth = 1.2; g.beginPath(); for (let i = 0; i < 80; i++) { const y = ((now * (520 + (i % 4) * 60) + i * 131) % (H + 40)) - 20, x = ((i * 211.7 - y * 0.22) % (W + 40) + W + 40) % (W + 40) - 20; g.moveTo(x, y); g.lineTo(x - 4, y + 17) } g.stroke() }
+}
+function landLife(now) {
+  const m = liveBits.mill, night = skin.style.time === 'night'
+  if (night) g.globalAlpha = 0.5
+  if (m) {
+    g.save(); g.translate(m.x, m.y); g.rotate(now * 0.55)
+    for (let i = 0; i < 4; i++) { g.rotate(Math.PI / 2); g.strokeStyle = '#5b4128'; g.lineWidth = 2.6; line(0, 0, 0, -m.r); g.fillStyle = 'rgba(248,240,220,0.9)'; g.fillRect(1.5, -m.r, 9.5, m.r * 0.68); g.lineWidth = 1.2; g.strokeRect(1.5, -m.r, 9.5, m.r * 0.68); line(1.5, -m.r * 0.77, 11, -m.r * 0.77); line(1.5, -m.r * 0.54, 11, -m.r * 0.54) }
+    g.fillStyle = '#5b4128'; g.beginPath(); g.arc(0, 0, 3.2, 0, 7); g.fill(); g.restore()
+  }
+  for (const [x, y] of liveBits.smoke) for (let i = 0; i < 4; i++) { const a = (now * 0.3 + i * 0.25) % 1; g.fillStyle = `rgba(250,246,238,${0.5 * (1 - a)})`; g.beginPath(); g.arc(x + a * 16 + Math.sin(a * 5 + i) * 2, y - a * 30, 3 + a * 6, 0, 7); g.fill() }
+  const wt = liveBits.water
+  if (wt) { g.lineWidth = 1.5; g.lineCap = 'round'; for (let i = 0; i < 12; i++) { const x = ((i * 131 + now * (10 + i % 3 * 4)) % (W + 40)) - 20, y = wt.y0 + (i * 7.3) % (wt.y1 - wt.y0); g.strokeStyle = `rgba(255,255,255,${0.35 + 0.3 * Math.sin(now * 2 + i)})`; line(x, y, x + 14, y) } g.lineCap = 'butt' }
+  g.globalAlpha = 1
+  g.lineWidth = 1.6; g.lineCap = 'round'
+  if (!night) for (let i = 0; i < 3; i++) { const x = ((now * (11 + i * 4) + i * 330) % (W + 120)) - 60, y = 20 + i * 11 + Math.sin(now * 0.7 + i) * 5, fl = Math.sin(now * 7 + i * 2) * 3.2; g.strokeStyle = liveBits.gulls ? 'rgba(255,255,255,0.9)' : 'rgba(58,39,25,0.55)'; line(x - 6, y - fl, x, y, x + 6, y - fl) }
+  g.lineCap = 'butt'
+}
+
+// ---- figures are painted to small pictures of their own and those are copied to the board each
+// frame. A picture is repainted only every few frames (sooner while its figure acts), and only a
+// few pictures are repainted in any one frame, so a crowded board costs little more than a quiet
+// one: under load figures move their limbs less often, but where they stand follows the game every frame.
+const UBOX = { l: 62, r: 82, t: 112, b: 16 }, FBOX = { l: 86, r: 64, t: 112, b: 16 }       // room around the feet, in the figure's own units
+const stamps = new Map(), REPAINTS = 6          // pictures repainted per frame, about
+let frameNo = 0, dueNow = 0, dueLast = 0
+function stamp(key, id, sc, box, every, px, py, paint) {
+  const pxs = sc * RS
+  let sp = stamps.get(key)
+  if (!sp || sp.pxs !== pxs) {
+    const c = document.createElement('canvas'); c.width = Math.ceil((box.l + box.r) * pxs); c.height = Math.ceil((box.t + box.b) * pxs)
+    sp = { c, x: c.getContext('2d'), pxs, mode: -1, at: -99 }; sp.x.textAlign = 'center'; sp.x.textBaseline = 'middle'; stamps.set(key, sp)
+  }
+  const age = frameNo - sp.at, changed = sp.mode !== every, quota = REPAINTS / lod
+  let go = sp.mode < 0
+  if (!go && (changed || age >= every)) { dueNow++; go = (changed && age >= 2 && dueNow <= quota * 2) || age >= every * 4 || Math.random() < quota / Math.max(quota, dueLast) }
+  if (go) {
+    const board = g; g = sp.x; art.use(g)
+    g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, sp.c.width, sp.c.height); g.setTransform(pxs, 0, 0, pxs, box.l * pxs, box.t * pxs)
+    paint()
+    g = board; art.use(g); sp.mode = every; sp.at = frameNo
+  }
+  sp.seen = frameNo
+  g.drawImage(sp.c, Math.round((px - box.l * sc) * RS) / RS, Math.round((py - box.t * sc) * RS) / RS, sp.c.width / RS, sp.c.height / RS)
+}
+
+// ---- what the page remembers about each figure between frames, to move it well
+let seenU = new Map(), seenD = new Map()
+function unitView(d, u) {
+  const v = { t: anim, kick: 0, pull: 0, glad: 0, hurt: Math.max(0, 1 - (s.time - u.bit) / 0.3), pop: Math.min(1, u.age / 0.26), hpFrac: u.hp / d.hp }
+  for (let i = 0; i < d.abilities.length; i++) {
+    const a = d.abilities[i], st = u.ab[i]
+    if (a.type === 'shoot') { v.kick = Math.max(v.kick, 1 - st.t / 0.25); v.pull = st.t >= a.reload ? 0.3 : Math.min(1, st.t / a.reload) }
+    else if (a.type === 'melee' && st.on) v.kick = Math.max(v.kick, 0.5 + Math.sin(anim * 13 + u.id) * 0.5)
+    else if (a.type === 'produce') v.glad = u.age > a.every && st.t < 0.6 ? 1 - st.t / 0.6 : 0
+    else if (a.type === 'trap') { v.armed = !!st.on; v.arming = Math.min(1, st.t / (a.arm || 1)) }
+    else if (a.type === 'blast') v.fuse = Math.min(1, st.t / Math.max(0.1, a.fuse))
+  }
+  if (d.prog) v.kick = Math.max(v.kick, (1 - u.thinkT / 0.22) * 0.7)
+  v.kick = Math.max(0, v.kick)
+  return v
+}
+function watch(dt, live) {
+  const A = skin.A, D = skin.D
+  const here = new Map()
+  for (const f of s.foes) {
+    const L = A[f.kind].look
+    let w = seen.get(f.id)
+    if (!w) w = { hp: f.hp, x: f.x, walk: f.id * 1.7, flash: 0, still: 0, acc: 0, accT: 0, leap: 0, leapDx: 0 }
+    else {
+      const moved = w.x - f.x
+      if (moved > 0.45) { w.leap = 0.38; w.leapDx = moved; add({ kind: 'puff', x: sx(w.x, f.row + FEET), y: sy(f.row + FEET) - 4, r: 12, life: 0.4 }) }
+      else if (dt > 0) {
+        const before = Math.floor(w.walk / Math.PI)
+        w.walk += Math.abs(moved) * 21 / (L.r / 22); w.still = Math.abs(moved) < 1e-6 ? w.still + dt : 0
+        if (L.r >= 26 && Math.floor(w.walk / Math.PI) !== before && fx.length < 120) add({ kind: 'puff', x: sx(f.x, f.row + FEET) + 8, y: sy(f.row + FEET) - 2, r: 7, life: 0.35, col: '#e6dcc2' })   // the heavy ones raise dust at each step
+      }
+      const lost = w.hp - f.hp
+      if (lost > 0.01) {
+        w.acc += lost
+        if (lost > 3) {                              // a real hit, not a second of steady harm
+          w.flash = 0.1
+          const [px, py] = feet(f.x, f.row), kk = k(f.row + FEET) * L.r / 22
+          add({ kind: 'spark', x: px - 6 * kk, y: py - 34 * kk, r: 10 + Math.min(12, lost * 0.25), life: 0.2, col: art.fx().spark })
+        }
+      }
+      w.accT += dt
+      if (w.acc >= 1 && (w.accT > 0.5 || lost > 12)) {
+        const [px, py] = feet(f.x, f.row), big = w.acc >= 40
+        if (fx.length < 150) add({ kind: 'text', x: px + (f.id * 7 % 15) - 7, y: py - 74 * k(f.row + FEET) * L.r / 22, text: String(Math.round(w.acc)), life: 0.7, size: big ? 16 : 12, col: big ? art.mix(art.fx().number, art.fx().blast, 0.6) : art.fx().number, rise: 20 })
+        w.acc = 0; w.accT = 0
+      }
+    }
+    w.flash = Math.max(0, w.flash - dt); w.leap = Math.max(0, w.leap - dt)
+    w.hp = f.hp; w.x = f.x; w.row = f.row; w.kind = f.kind; w.r = L.r; w.id = f.id
+    here.set(f.id, w)
+  }
+  for (const [id, w] of seen) if (!here.has(id) && live && w.x > 0.02) {       // it fell
+    const [px, py] = feet(w.x, w.row), sc = k(w.row + FEET)
+    add({ kind: 'corpse', unit: w.kind, id, px, py, sc, walk: w.walk, life: 0.5 })
+    add({ kind: 'puff', x: px, y: py - w.r * 0.7, r: w.r * 0.9, life: 0.5 })
+    for (let i = 0; i < 4; i++) add({ kind: 'bit', x: px, y: py - w.r * 1.6, vx: (i - 1.5) * 46, vy: -120 - (i % 2) * 40, life: 0.55, col: '#fff3b0', star: true })
+  }
+  seen = here
+  const hereU = new Map()
+  for (const u of s.units) {
+    if (!seenU.has(u.id) && u.age < 0.3) { const [px, py] = feet(u.col + 0.5, u.row); add({ kind: 'puff', x: px, y: py - 2, r: 13, life: 0.35 }) }
+    hereU.set(u.id, { kind: u.kind, row: u.row, col: u.col })
+  }
+  for (const [id, w] of seenU) if (!hereU.has(id) && live && D[w.kind]) {     // a unit is gone: beaten, spent or taken away
+    const d = D[w.kind], [px, py] = feet(w.col + 0.5, w.row), sc = k(w.row + FEET)
+    if (d.abilities.some((a) => a.type === 'blast')) continue                  // its blast is the show
+    if (d.abilities.some((a) => a.type === 'trap')) { add({ kind: 'spark', x: px, y: py - 10, r: 26, life: 0.3, col: '#ffffff' }); add({ kind: 'puff', x: px, y: py - 6, r: 16, life: 0.45, col: '#d8c8a0' }); continue }
+    add({ kind: 'gone', unit: w.kind, px, py, sc, life: 0.4 }); add({ kind: 'puff', x: px, y: py - 18, r: 20, life: 0.5 })
+  }
+  seenU = hereU
+  const hereD = new Map()
+  for (const d of s.drops) hereD.set(d.id, (seenD.get(d.id) ?? 0) + dt)
+  seenD = hereD
+  for (const b of s.burns) {                         // every burn the rules report gets its own burst, once
+    if (burnt.has(b)) continue
+    burnt.add(b)
+    const d = b.row + 0.5, x = sx(b.x, d), y = sy(d), rx = b.r * CELL * k(d), big = b.rows >= 1 && b.r > 1.4
+    if (b.rows === 0) { add({ kind: 'spark', x, y: y - 20, r: Math.min(60, rx * 0.8), life: 0.35, col: '#fff6c8' }); add({ kind: 'ring', x, y: y - 6, rx: rx * 0.9, ry: rx * 0.3, life: 0.35, col: '255,246,200' }); continue }
+    const ry = (b.rows + 0.5) * ROWH
+    add({ kind: 'blast', x, y, rx, ry, life: big ? 0.5 : 0.35 })
+    add({ kind: 'ring', x, y, rx: rx * 1.15, ry: ry * 1.15, life: big ? 0.5 : 0.35, col: '255,240,190' })
+    if (big) add({ kind: 'scorch', x, y, rx: rx * 0.7, ry: ry * 0.62, life: 7 })
+    const n = big ? 12 : 4
+    for (let i = 0; i < (big ? n : 3); i++) { const a = i / n * 6.283 + 0.3; add({ kind: 'smoke', x: x + Math.cos(a) * rx * 0.55, y: y + Math.sin(a) * ry * 0.5, r: (big ? 15 : 6) + (i % 3) * (big ? 4 : 2), life: (big ? 0.8 : 0.45) + (i % 4) * 0.12 }) }
+    for (let i = 0; i < n; i++) { const a = i / n * 6.283; add({ kind: 'bit', x, y: y - 8, vx: Math.cos(a) * (big ? 240 : 120), vy: Math.sin(a) * 80 - (big ? 240 : 140), life: 0.6, col: i % 2 ? '#ffb02a' : '#5a3a22' }) }
+    if (big) { shake = 0.38; player.sfx('boom') }
+  }
+}
+const burnt = new WeakSet()
+
+const { ribbon, plaque } = art                       // a cloth banner, and a parchment board for a line of text
+
+function draw() {
+  const D = skin.D, A = skin.A, st = skin.style, now = performance.now() / 1000
+  const frameDt = Math.min(0.1, now - lastDraw); lastDraw = now
+  const live = s.status === 'play', moving = !paused || !begun
+  if (moving) anim += frameDt
+  g.setTransform(RS, 0, 0, RS, 0, 0); art.use(g)
+  dueLast = dueNow; dueNow = 0
+  if (++frameNo % 240 === 0) for (const [key, sp] of stamps) if (frameNo - sp.seen > 120) stamps.delete(key)
+  g.textAlign = 'center'; g.textBaseline = 'middle'
+  watch(moving && live ? frameDt : 0, live)
+
+  blit(skyL); skyLife(now); blit(landL); landLife(now)
+  for (const e of fx) if (e.kind === 'scorch') { g.globalAlpha = Math.min(1, e.t / 2) * 0.13; g.fillStyle = '#2a1c18'; for (const [ox, oy, m] of [[0, 0, 1], [-0.3, 0.1, 0.62], [0.28, -0.12, 0.66], [0.05, 0.22, 0.55], [-0.08, -0.2, 0.5], [0, 0, 0.42]]) { g.beginPath(); g.ellipse(e.x + ox * e.rx, e.y + oy * e.ry, e.rx * m, e.ry * m, 0, 0, 7); g.fill() } g.globalAlpha = 1 }
+
+  const hov = onBoard(hover) ? hover : null
+  const taken = hov && s.units.some((u) => u.row === hov.row && u.col === hov.col)
+  const ghost = hov && live && !overDrop && !taken ? D[pick] : null
+  if (hov && live) {
+    const bad = taken || (ghost && s.grain < ghost.cost)
+    g.fillStyle = bad ? 'rgba(255,120,90,0.2)' : 'rgba(255,250,220,0.24)'; quad(hov.col, hov.col + 1, hov.row, hov.row + 1); g.fill()
+    g.strokeStyle = bad ? 'rgba(255,170,140,0.9)' : 'rgba(255,250,220,0.9)'; g.lineWidth = 2.5; g.setLineDash([10, 7]); g.lineDashOffset = -now * 14; quad(hov.col + 0.04, hov.col + 0.96, hov.row + 0.05, hov.row + 0.95); g.stroke(); g.setLineDash([])
+  }
+  if (ghost) {
+    const reach = Math.max(0, ...ghost.abilities.map((a) => a.range || a.reach || a.radius || 0))
+    if (reach) { g.fillStyle = 'rgba(255,250,220,0.16)'; quad(hov.col + 0.5, Math.min(s.cols, hov.col + 0.5 + reach), hov.row + 0.32, hov.row + 0.9); g.fill(); g.strokeStyle = 'rgba(255,250,220,0.55)'; g.lineWidth = 1.5; g.stroke() }   // how far it reaches
+  }
+  // lane by lane from the back, so nearer figures cover farther ones
+  for (let r = 0; r < s.rows; r++) {
+    for (const u of s.units) {
+      if (u.row !== r) continue
+      const d = D[u.kind]
+      const v = unitView(d, u), mode = v.kick > 0.02 || v.hurt > 0 || v.pop < 1 ? 2 : v.glad > 0 || v.fuse > 0 || (v.pull > 0 && v.pull !== 0.3) ? 4 : 8
+      const dep = r + FEET, sc = k(dep)
+      stamp('u' + u.id, u.id, sc, UBOX, Math.min(mode, 3), sx(u.col + 0.5, dep), sy(dep), () => skin.defender(u.kind, u, v))
+      if (u.hp < d.hp && d.blocks) standing(u.col + 0.5, r, () => art.bar(0, -94, 40, u.hp / d.hp))
+    }
+    if (ghost && hov.row === r) { g.globalAlpha = 0.55; standing(hov.col + 0.5, r, () => skin.defender(pick, null, { t: 0, tint: s.grain >= ghost.cost ? null : '#e0553c' })); g.globalAlpha = 1 }
+    for (const f of s.foes.filter((f) => f.row === r).sort((a, b) => b.x - a.x)) {
+      const def = A[f.kind], w = seen.get(f.id), kk = def.look.r / 22
+      let x = f.x, lift = 0
+      if (w.leap > 0) { const p = w.leap / 0.38; x += w.leapDx * p; lift = Math.sin((1 - p) * Math.PI) * 50 }
+      const fv = { t: anim, walk: w.walk, hit: w.flash > 0, bite: w.still > 0.12 && !(f.slowT > 0 && f.slow === 0) && !lift, slow: f.slowT > 0 && f.slow < 1 }
+      const dep = r + FEET, sc = k(dep)
+      stamp('f' + f.id, f.id, sc * kk, FBOX, fv.hit || fv.bite ? 2 : 3, sx(x, dep), sy(dep) - lift * sc, () => { g.scale(1 / kk, 1 / kk); skin.attacker(f.kind, f, fv) })
+      if (f.slowT > 0 && f.slow > 1 || f.hp < def.hp) standing(x, r, () => {
+        if (f.slowT > 0 && f.slow > 1) art.hurry(def.look, anim)
+        if (f.hp < def.hp) art.bar(0, -74 * kk - 13 - lift, 34, f.hp / def.hp)
+      })
+    }
+    for (const sh of s.shots) {
+      if (sh.row !== r) continue
+      const d = r + FEET
+      art.shot(sx(sh.x, d), sy(d) - 33 * k(d), sh.look ?? D[sh.kind].abilities[sh.ai].shot, anim)
+    }
+  }
+  for (const t of s.trails) {                       // bees and the like, flying from a unit to its target
+    const a = 1 - t.t / 0.35, d0 = t.row0 + FEET, d1 = t.row1 + FEET
+    const x0 = sx(t.x0, d0), y0 = sy(d0) - 40, x1 = sx(t.x1, d1), y1 = sy(d1) - 34
+    for (let i = 0; i < 5; i++) { const p = Math.max(0, Math.min(1, a * 1.3 - i * 0.07)); art.bee(x0 + (x1 - x0) * p + Math.sin(now * 30 + i * 2) * 5, y0 + (y1 - y0) * p - Math.sin(p * Math.PI) * 26 + Math.cos(now * 26 + i) * 4, now + i) }
+  }
+  for (const d of s.drops) {                        // coins lie on top of everything and flicker before they fade
+    const p = dropPos(d), age = seenD.get(d.id) ?? 1, pop = age < 0.25 ? 0.4 + Math.sin(age / 0.25 * 2.2) * 0.75 : 1
+    g.globalAlpha = d.t < 4 ? 0.45 + 0.55 * Math.abs(Math.sin(now * 9)) : 1
+    g.fillStyle = 'rgba(30,20,40,0.3)'; g.beginPath(); g.ellipse(p.x, sy(d.row + FEET), 12, 4, 0, 0, 7); g.fill()
+    g.fillStyle = art.mix(st.coin.colour, '#ffffff', 0.5); g.globalAlpha *= 0.22 + 0.1 * Math.sin(now * 4 + d.id); g.beginPath(); g.arc(p.x, p.y, 21 * pop, 0, 7); g.fill(); g.globalAlpha = d.t < 4 ? 0.45 + 0.55 * Math.abs(Math.sin(now * 9)) : 1
+    const turn = ((now * 0.45 + d.id * 0.37) % 1), gl = ((now * 0.6 + d.id * 0.21) % 1) * 2.5
+    art.coin(p.x, p.y, 15 * pop, d.amount, turn < 0.18 ? turn / 0.18 * Math.PI : 0, gl)
+    g.globalAlpha = 1
+  }
+  for (const t of s.says) {                         // what a unit's code says, in a small bubble
+    const d = t.row + FEET
+    art.bubble(sx(t.x, d), sy(d) - (96 + (1.3 - t.t) * 16) * k(d), t.text, Math.min(1, t.t * 2.5))
+  }
+  const fxDt = moving ? frameDt * Math.min(1, speed) : 0          // effects stop with the game
+  for (const e of fx) {
+    e.t -= fxDt
+    const a = Math.min(1, Math.max(0, 1 - e.t / e.life)), T = e.life - e.t
+    if (e.kind === 'puff') art.puff(e.x, e.y, e.r, a, e.col)
+    else if (e.kind === 'text') art.inked(e.text, e.x, e.y - e.rise * (1 - (1 - a) * (1 - a)), e.size * (1 + 0.5 * Math.max(0, 1 - a * 7)), e.col, Math.min(1, e.t * 3.5))
+    else if (e.kind === 'spark') { g.globalAlpha = 1 - a; g.fillStyle = e.col; art.star(e.x, e.y, e.r * (0.45 + a * 0.8), 4, 0.4); g.fill(); art.star(e.x, e.y, e.r * (0.3 + a * 0.5), 4, 1.2); g.fill(); g.globalAlpha = 1 }
+    else if (e.kind === 'ring') { g.strokeStyle = `rgba(${e.col},${(1 - a) * 0.9})`; g.lineWidth = 5 * (1 - a) + 1; g.beginPath(); g.ellipse(e.x, e.y, e.rx * (0.3 + a * 0.7), e.ry * (0.3 + a * 0.7), 0, 0, 7); g.stroke() }
+    else if (e.kind === 'blast') {
+      const sz = 0.55 + a * 0.5
+      g.globalAlpha = (1 - a) * 0.85; g.fillStyle = art.fx().blast; g.beginPath(); g.ellipse(e.x, e.y, e.rx * sz, e.ry * sz, 0, 0, 7); g.fill()
+      g.fillStyle = art.mix(art.fx().blast, '#fff0a0', 0.55); g.beginPath(); g.ellipse(e.x, e.y, e.rx * sz * 0.72, e.ry * sz * 0.72, 0, 0, 7); g.fill()
+      g.fillStyle = '#fff6c8'; g.beginPath(); g.ellipse(e.x, e.y, e.rx * sz * 0.42 * (1 - a), e.ry * sz * 0.42 * (1 - a), 0, 0, 7); g.fill()
+      g.fillStyle = '#ffd86a'; art.star(e.x, e.y - 6, Math.min(e.rx, e.ry * 1.6) * (0.7 + a * 0.6), 9, 0.3); g.fill(); g.globalAlpha = 1
+    }
+    else if (e.kind === 'smoke') { g.globalAlpha = (1 - a) * 0.5; g.fillStyle = a < 0.25 ? '#b08a62' : '#8a7f86'; g.beginPath(); g.arc(e.x + Math.sin(T * 3 + e.r) * 4, e.y - T * 46, e.r * (0.6 + a * 0.9), 0, 7); g.fill(); g.globalAlpha = 1 }
+    else if (e.kind === 'bit') {
+      const x = e.x + e.vx * T, y = e.y + e.vy * T + 420 * T * T
+      g.globalAlpha = 1 - a * a; g.fillStyle = e.col
+      if (e.star) { art.star(x, y, 5 * (1 - a * 0.5), 4, T * 8); g.fill() } else { g.save(); g.translate(x, y); g.rotate(T * 12); g.fillRect(-3, -2, 6, 4); g.restore() }
+      g.globalAlpha = 1
+    }
+    else if (e.kind === 'confetti') { const x = e.x + e.vx * T + Math.sin(T * 5 + e.vx) * 12, y = e.y + e.vy * T + 90 * T * T; g.globalAlpha = Math.min(1, e.t * 2); g.fillStyle = e.col; g.save(); g.translate(x, y); g.rotate(T * 6 + e.vx); g.fillRect(-4, -2.5 * Math.cos(T * 9 + e.vx), 8, 5 * Math.cos(T * 9 + e.vx)); g.restore(); g.globalAlpha = 1 }
+    else if (e.kind === 'coinfly') {                // a picked coin flies to the purse in the corner
+      const tx = 34, ty = 18, p = a * a * (3 - 2 * a), mx = (e.x + tx) / 2, my = Math.min(e.y, ty) - 70
+      const x = (1 - p) * (1 - p) * e.x + 2 * (1 - p) * p * mx + p * p * tx, y = (1 - p) * (1 - p) * e.y + 2 * (1 - p) * p * my + p * p * ty
+      g.globalAlpha = 0.5 * (1 - a); g.fillStyle = '#fff6c0'; for (let i = 1; i <= 3; i++) { const q = Math.max(0, p - i * 0.06), qx = (1 - q) * (1 - q) * e.x + 2 * (1 - q) * q * mx + q * q * tx, qy = (1 - q) * (1 - q) * e.y + 2 * (1 - q) * q * my + q * q * ty; art.star(qx, qy, 6 - i, 4, T * 9 + i); g.fill() }
+      g.globalAlpha = a > 0.85 ? (1 - a) / 0.15 : 1; art.coin(x, y, 15 * (1 - p * 0.35), null, T * 16, -1); g.globalAlpha = 1
+    }
+    else if (e.kind === 'corpse') { if (A[e.unit]) { g.save(); g.translate(e.px, e.py); g.scale(e.sc, e.sc); skin.attackerDown(e.unit, { id: e.id }, a, e.walk); g.restore() } g.globalAlpha = 1 }
+    else if (e.kind === 'gone') { if (D[e.unit]) { g.save(); g.translate(e.px, e.py); g.scale(e.sc, e.sc); skin.defenderGone(e.unit, a); g.restore() } g.globalAlpha = 1 }
+  }
+  for (let i = fx.length - 1; i >= 0; i--) if (fx[i].t <= 0) fx.splice(i, 1)
+  weatherLife(now)
+  blit(frontL)
+  // a charge is called out as it starts
+  const called = [...pack.waves.surges, pack.waves.last].filter((w) => w.at <= s.time).length
+  if (called > calls && live && s.time > 0.2) callT = 2.4
+  calls = called
+  if (callT > 0 && live) {
+    if (moving) callT -= frameDt
+    const a = 1 - callT / 2.4, inn = Math.min(1, a * 6), out = Math.min(1, callT * 3), lastOne = called > pack.waves.surges.length
+    g.save(); g.translate(W / 2 + (1 - inn) * 260, 40); g.globalAlpha = Math.min(inn, out); g.scale(0.62, 0.62)
+    ribbon(0, 0, lastOne ? 330 : 250, 64, st.banner.colour, art.mix(st.banner.colour, '#ffffff', 0.4)); art.inked(lastOne ? 'The last charge!' : 'A charge!', 0, -5, 34, st.banner.text, Math.min(inn, out)); g.restore(); g.globalAlpha = 1
+  }
+  if (shake > 0) { shake -= frameDt; const m = Math.max(0, shake) / 0.38 * 7; cv.style.transform = shake > 0 ? `translate(${((Math.random() * 2 - 1) * m).toFixed(1)}px, ${((Math.random() * 2 - 1) * m).toFixed(1)}px)` : '' }
+  cv.style.cursor = overDrop ? 'grab' : 'pointer'
+  if (!live && !ended) { ended = true; endT = 0; player.sfx(s.status) }
+  player.setTense(live && !paused && s.foes.length >= 6)
+  say('sound', !player.started ? 'Sound: click to start' : player.on ? 'Sound on' : 'Sound off')
+
+  if (!live) {
+    endT += frameDt
+    const won = s.status === 'won', inn = Math.min(1, endT / 0.45), pop = 1 + Math.sin(inn * Math.PI) * 0.12, cy = H / 2 - 22
+    g.fillStyle = won ? `rgba(40,26,10,${0.45 * inn})` : `rgba(40,10,14,${0.62 * inn})`; g.fillRect(0, 0, W, H)
+    if (won) {
+      g.save(); g.translate(W / 2, cy); g.rotate(now * 0.15); g.fillStyle = 'rgba(255,226,130,0.09)'
+      for (let i = 0; i < 12; i++) { g.rotate(Math.PI / 6); g.beginPath(); g.moveTo(0, 0); g.lineTo(-26, -300); g.lineTo(26, -300); g.closePath(); g.fill() }
+      g.restore()
+      if (Math.random() < 0.5 && fx.length < 200) add({ kind: 'confetti', x: Math.random() * W, y: -10, vx: (Math.random() - 0.5) * 60, vy: 60 + Math.random() * 60, life: 3.2, col: ['#f2c63c', '#e0553c', '#58b8a8', '#fff3d6', '#7ab0e0'][Math.floor(Math.random() * 5)] })
+    }
+    g.save(); g.translate(W / 2, cy - (1 - inn) * 60); g.scale(pop, pop); g.globalAlpha = inn
+    ribbon(0, 0, Math.min(W - 150, won ? 380 : 520), 84, won ? st.ui.accent : art.mix(st.banner.colour, '#000000', 0.18), won ? art.mix(st.ui.accent, '#ffffff', 0.6) : art.mix(st.banner.colour, '#ffffff', 0.35))
+    art.inked(won ? 'Held!' : 'They broke through', 0, -6, won ? 52 : 40, won ? '#fff8dc' : '#ffe9d8')
+    if (won) for (const sgn of [-1, 1]) { g.fillStyle = '#fff8dc'; art.star(sgn * 118, -8, 15, 5, -Math.PI / 2 + Math.sin(now * 2) * 0.2); g.fill(); g.strokeStyle = art.INK; g.lineWidth = 2.5; g.stroke() }
+    g.restore(); g.globalAlpha = 1
+    if (inn >= 1) {
+      const text = won && nextPack() ? `Click to go on to "${nextPack().name}"` : 'Press "New day" to play again'
+      g.font = `bold 18px ${art.FONT}`; const tw = Math.min(W - 40, g.measureText(text).width + 56)
+      plaque(W / 2, cy + 92, tw, 44); g.fillStyle = art.INK; g.fillText(text, W / 2, cy + 93, tw - 30)
+      const line2 = `${s.killed} of ${s.arrivals.length} beaten`
+      art.inked(line2, W / 2, cy + 138, 16, '#fff3d6')
+    }
+  } else if (paused) {
+    const text = begun ? 'Paused' : 'Place your first unit to start the day'
+    g.fillStyle = 'rgba(40,26,10,0.3)'; g.fillRect(0, 0, W, H)
+    g.font = `bold 24px ${art.FONT}`; const tw = Math.min(W - 30, g.measureText(text).width + 70)
+    plaque(W / 2, H / 2, tw, 58); g.fillStyle = art.INK; g.fillText(text, W / 2, H / 2 + 1, tw - 30)
+  }
+
+  const total = s.arrivals.at(-1)?.at ?? 1
+  const dayW = (Math.min(100, s.time / total * 100)).toFixed(1) + '%'; if ($('dayfill').style.width !== dayW) $('dayfill').style.width = dayW
+  say('pause', paused && begun ? 'Resume' : 'Pause')
+  say('speed', 'Speed ×' + speed)
+  say('grain', `${pack.currency} ${s.grain}`)
+  for (const b of $('units').children) {
+    b.classList.toggle('sel', b.dataset.kind === pick)
+    b.classList.toggle('poor', s.grain < D[b.dataset.kind].cost)
+  }
+  say('picknote', `${D[pick].name}: ${D[pick].note}`)
+  const left = s.arrivals.length - s.next
+  const charges = [...pack.waves.surges, pack.waves.last], nextCharge = charges.find((w) => w.at > s.time)
+  const phase = !nextCharge ? 'last charge' : `${nextCharge === pack.waves.last ? 'last charge' : 'next charge'} in ${Math.ceil(nextCharge.at - s.time)} s`
+  if (s.scriptErrors.length && !flash) flash = 'Unit code switched off: ' + s.scriptErrors[0]
+  say('msg', flash || (live ? `${phase} · ${left + s.foes.length} to come · ${s.killed} beaten` : `Day ${seed}: ${s.killed} of ${s.arrivals.length} beaten in ${Math.round(s.time)} s`))
+}
+
+let last = performance.now()
+function frame(now) {
+  tune(now - last)
+  let dt = Math.min(0.1, (now - last) / 1000) * speed
+  last = now
+  if (paused) dt = 0
+  while (dt > 0) { step(s, Math.min(0.05, dt)); dt -= 0.05 }
+  draw()
+  window.STATS = { seed, pack: pack.id, packs: packs.map((p) => p.id), status: s.status, paused, pick, time: +s.time.toFixed(1), grain: s.grain, drops: s.drops.length, units: s.units.length, foes: s.foes.length, killed: s.killed, says: s.says.length, scriptErrors: s.scriptErrors.length, art: skin.id, kit: skin.kit ? skin.kit.id : '', kits: [...kits.keys()].filter(Boolean), look: artChoice.get(pack.id) || '', sources: Object.fromEntries([...Object.keys(skin.D).map((k) => [k, skin.source('defender', k)]), ...Object.keys(skin.A).map((k) => [k, skin.source('attacker', k)])]), arts: arts.map((a) => a.id), artErrors: [...artLog, ...skin.errors], sound: { started: player.started, playing: player.playing, tune: player.spec } }
+  requestAnimationFrame(frame)
+}
+// For the screenshot script only: the same calls the buttons, clicks and file loader make.
+window.GAME = { get state() { return s }, place: put,
+  // for other input methods (phone.js): which cell is at a point of the window, and taking a unit away
+  cellAt: (clientX, clientY) => { const c = cellOf(pointOf({ clientX, clientY })); return onBoard(c) ? c : null },
+  remove: (row, col) => remove(s, row, col), loudness: (tense) => renderLoudness(pack.music, 6, tense),
+  // where on the page a cell's middle and the first coin are, so a test can click them for real
+  cellPoint: (row, col) => { const b = cv.getBoundingClientRect(); return [b.left + sx(col + 0.5, row + 0.5) * b.width / W, b.top + sy(row + 0.5) * b.height / H] },
+  dropPoint: () => { if (!s.drops.length) return null; const b = cv.getBoundingClientRect(), p = dropPos(s.drops[0]); return [b.left + p.x * b.width / W, b.top + p.y * b.height / H] }, setSpeed: (n) => { speed = n }, start: (id) => start(packs.find((p) => p.id === id), seed), admit,
+  // art: put a look on the running day: an art pack id, 'kit:<id>' (a kit alone), 'tokens' (no art), '' (the default kit);
+  // admitArt checks raw art-pack or kit data as the file loader does
+  setArt: (id) => dressUp(id), admitArt, get skin() { return skin } }
+
+try {
+  const ids = await (await fetch('packs/index.json')).json()
+  const skipped = []
+  for (const id of ids) {          // one missing or unreadable pack must not stop the others
+    const from = `packs/${id}.json`
+    try {
+      const res = await fetch(`packs/${encodeURIComponent(id)}.json`)
+      if (!res.ok) throw new Error(`not found (${res.status})`)
+      if (!await admit(await res.json(), from)) skipped.push(`${from}: ${$('report').textContent}`)
+    } catch (e) { skipped.push(`${from}: ${e?.message || e}`) }
+  }
+  if (!packs.length) throw new Error('no pack could be loaded. ' + skipped.join(' '))
+  try {                            // the shipped looks; a missing or broken one is only noted, the game starts anyway
+    const ires = await fetch('arts/index.json')
+    if (!ires.ok) throw new Error(`not found (${ires.status})`)
+    const idx = readIndex(await ires.json())
+    for (const id of [...idx.kits, ...idx.arts]) {              // kits first: an art pack names the kit it uses
+      try { const res = await fetch(`arts/${encodeURIComponent(id)}.json`); if (!res.ok) throw new Error(`not found (${res.status})`); admitArt(await res.json(), `arts/${id}.json`, id === idx.dflt) } catch (e) { artLog.push(`arts/${id}.json: ${e?.message || e}`) }
+    }
+  } catch (e) { artLog.push(`arts/index.json: ${e?.message || e}`) }
+  window.SKIPPED = skipped
+  start(packs.find((p) => p.id === q.get('pack')) || packs[0], seed)
+  if (skipped.length) report('bad', `${skipped.length} listed pack(s) could not be loaded:`, skipped)
+  document.title = 'Lane defense'
+  requestAnimationFrame(frame)
+} catch (e) {
+  document.title = 'error'
+  report('bad', 'Could not start: ' + (e?.message || e))
+}
+</script>
+<!-- phone support is separate: without this line and its two files the game is unchanged -->
+<script type="module">import('./phone.js').catch(() => {})</script>
+<script type="module">import('./app/install.js').catch(() => {})</script>
+</body>
+</html>

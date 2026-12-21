@@ -1,0 +1,381 @@
+{
+ "id": "field",
+ "name": "Hold the field",
+ "story": "Open farmland before the village. Nine kinds of defender, six kinds of raider, three great charges.",
+ "currency": "Grain",
+ "start": 150,
+ "trickle": {
+  "amount": 25,
+  "every": 10
+ },
+ "ground": [
+  "#5d7a3c",
+  "#688646"
+ ],
+ "defenders": {
+  "farmer": {
+   "name": "Farmer",
+   "cost": 50,
+   "hp": 60,
+   "note": "grows 25 grain every 12 s; pick it up",
+   "look": {
+    "fill": "#e6c84a",
+    "mark": "F",
+    "gear": "sheaf",
+    "hat": "straw"
+   },
+   "abilities": [
+    {
+     "type": "produce",
+     "amount": 25,
+     "every": 12
+    }
+   ]
+  },
+  "archer": {
+   "name": "Archer",
+   "cost": 100,
+   "hp": 60,
+   "note": "shoots down its lane",
+   "look": {
+    "fill": "#4a90c8",
+    "mark": "A",
+    "gear": "bow",
+    "hat": "hood"
+   },
+   "abilities": [
+    {
+     "type": "shoot",
+     "dmg": 20,
+     "reload": 1.4,
+     "shot": {
+      "fill": "#fff6c8",
+      "size": 2,
+      "shape": "line"
+     }
+    }
+   ]
+  },
+  "quickbow": {
+   "name": "Quick bow",
+   "cost": 175,
+   "hp": 60,
+   "note": "shoots twice as fast as an archer",
+   "look": {
+    "fill": "#3ac0b0",
+    "mark": "Q",
+    "gear": "longbow",
+    "hat": "band"
+   },
+   "abilities": [
+    {
+     "type": "shoot",
+     "dmg": 20,
+     "reload": 0.7,
+     "shot": {
+      "fill": "#d8fff0",
+      "size": 2,
+      "shape": "line"
+     }
+    }
+   ]
+  },
+  "shield": {
+   "name": "Shield",
+   "cost": 50,
+   "hp": 400,
+   "note": "blocks the lane",
+   "look": {
+    "fill": "#9a8468",
+    "mark": "S",
+    "shape": "square",
+    "gear": "none",
+    "hat": "none"
+   },
+   "abilities": []
+  },
+  "snare": {
+   "name": "Snare",
+   "cost": 25,
+   "hp": 1,
+   "note": "one use; works 8 s after it is laid",
+   "look": {
+    "fill": "#3a3226",
+    "mark": "",
+    "gear": "none",
+    "hat": "none"
+   },
+   "abilities": [
+    {
+     "type": "trap",
+     "dmg": 150,
+     "arm": 8
+    }
+   ]
+  },
+  "pikeman": {
+   "name": "Pikeman",
+   "cost": 100,
+   "hp": 220,
+   "note": "holds the lane and stabs",
+   "look": {
+    "fill": "#58b8a8",
+    "mark": "P",
+    "gear": "pike",
+    "hat": "helmet"
+   },
+   "abilities": [
+    {
+     "type": "melee",
+     "dps": 30,
+     "reach": 1.2
+    }
+   ]
+  },
+  "tar": {
+   "name": "Tar pot",
+   "cost": 125,
+   "hp": 60,
+   "note": "its hits slow the raider",
+   "look": {
+    "fill": "#56606e",
+    "mark": "T",
+    "gear": "pot",
+    "hat": "cap"
+   },
+   "abilities": [
+    {
+     "type": "shoot",
+     "dmg": 12,
+     "reload": 1.6,
+     "slow": 0.5,
+     "slowFor": 4,
+     "damage": "tar",
+     "shot": {
+      "fill": "#1c1c22",
+      "size": 5,
+      "shape": "ball"
+     }
+    }
+   ]
+  },
+  "keg": {
+   "name": "Powder keg",
+   "cost": 150,
+   "hp": 200,
+   "note": "blows up all around after 1.2 s",
+   "look": {
+    "fill": "#b0562e",
+    "mark": "K",
+    "gear": "none",
+    "hat": "none"
+   },
+   "abilities": [
+    {
+     "type": "blast",
+     "dmg": 500,
+     "radius": 1.6,
+     "fuse": 1.2
+    }
+   ]
+  },
+  "crossbow": {
+   "name": "Crossbow",
+   "cost": 200,
+   "hp": 60,
+   "note": "slow, heavy bolts",
+   "look": {
+    "fill": "#7a4ac8",
+    "mark": "X",
+    "gear": "crossbow",
+    "hat": "helmet"
+   },
+   "abilities": [
+    {
+     "type": "shoot",
+     "dmg": 60,
+     "reload": 1.8,
+     "shot": {
+      "fill": "#e8d8ff",
+      "size": 4,
+      "shape": "line"
+     }
+    }
+   ]
+  }
+ },
+ "attackers": {
+  "raider": {
+   "name": "Raider",
+   "hp": 100,
+   "speed": 0.25,
+   "bite": 20,
+   "look": {
+    "fill": "#b83a2e",
+    "r": 22,
+    "gear": "axe",
+    "hat": "none"
+   }
+  },
+  "rabble": {
+   "name": "Rabble",
+   "hp": 40,
+   "speed": 0.33,
+   "bite": 10,
+   "look": {
+    "fill": "#c8a02e",
+    "r": 14,
+    "gear": "club",
+    "hat": "none"
+   }
+  },
+  "runner": {
+   "name": "Runner",
+   "hp": 60,
+   "speed": 0.5,
+   "bite": 15,
+   "look": {
+    "fill": "#e07a2e",
+    "r": 17,
+    "gear": "sword",
+    "hat": "band"
+   }
+  },
+  "vaulter": {
+   "name": "Vaulter",
+   "hp": 110,
+   "speed": 0.38,
+   "bite": 20,
+   "leap": true,
+   "look": {
+    "fill": "#8a3a6a",
+    "r": 20,
+    "gear": "pole",
+    "hat": "band"
+   }
+  },
+  "armoured": {
+   "name": "Armoured",
+   "hp": 280,
+   "speed": 0.2,
+   "bite": 30,
+   "look": {
+    "fill": "#6e2a2a",
+    "r": 27,
+    "plate": true,
+    "gear": "sword",
+    "hat": "helmet"
+   }
+  },
+  "giant": {
+   "name": "Giant",
+   "hp": 650,
+   "speed": 0.16,
+   "bite": 60,
+   "resist": {
+    "tar": 0.5
+   },
+   "look": {
+    "fill": "#3a2a4a",
+    "r": 33,
+    "gear": "club",
+    "hat": "none"
+   }
+  }
+ },
+ "waves": {
+  "phases": [
+   {
+    "from": 25,
+    "to": 70,
+    "every": 11,
+    "mix": {
+     "raider": 1
+    }
+   },
+   {
+    "from": 70,
+    "to": 110,
+    "every": 5,
+    "mix": {
+     "runner": 25,
+     "raider": 50,
+     "rabble": 25
+    }
+   },
+   {
+    "from": 122,
+    "to": 175,
+    "every": 3.2,
+    "mix": {
+     "armoured": 20,
+     "runner": 20,
+     "raider": 35,
+     "vaulter": 15,
+     "rabble": 10
+    }
+   },
+   {
+    "from": 190,
+    "to": 240,
+    "every": 2.6,
+    "mix": {
+     "armoured": 30,
+     "runner": 15,
+     "raider": 25,
+     "vaulter": 15,
+     "rabble": 10,
+     "giant": 5
+    }
+   }
+  ],
+  "surges": [
+   {
+    "at": 110,
+    "count": 12,
+    "gap": 0.7,
+    "mix": {
+     "raider": 50,
+     "rabble": 35,
+     "runner": 15
+    }
+   },
+   {
+    "at": 178,
+    "count": 18,
+    "gap": 0.6,
+    "mix": {
+     "armoured": 25,
+     "raider": 35,
+     "vaulter": 20,
+     "rabble": 20
+    }
+   }
+  ],
+  "last": {
+   "at": 245,
+   "count": 28,
+   "gap": 0.55,
+   "mix": {
+    "armoured": 35,
+    "runner": 15,
+    "raider": 20,
+    "vaulter": 15,
+    "giant": 15
+   }
+  }
+ },
+ "scene": {
+  "sky": [
+   "#7fb0d8",
+   "#f2e2b8"
+  ],
+  "backdrop": "village"
+ },
+ "music": {
+  "seed": 4127,
+  "tempo": 108,
+  "root": 57,
+  "scale": "dorian"
+ }
+}

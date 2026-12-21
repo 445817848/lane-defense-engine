@@ -1,0 +1,112 @@
+{
+ "id": "ford_crossing",
+ "name": "River crossing",
+ "for": "ford",
+ "kit": "kit_storybook",
+ "note": "The ford at dawn by the river: olive ink, earth underfoot, grain counted by the sack. The slinger has a sling, the trader a sack, the rider a pony, and the raiders carry different arms.",
+ "style": {
+  "palette": {
+   "ink": "#2f2a1c",
+   "skin": "#eec9a0",
+   "skin_foe": "#c99a74",
+   "legs": "#5f5238",
+   "legs_foe": "#3f3a30",
+   "metal": "#b4b8ae",
+   "wood": "#8a6238",
+   "straw": "#dcc27a",
+   "accent": "#e0b040",
+   "shadow": "#28301c",
+   "light": "#ffe9c0",
+   "paper": "#f4ead0"
+  },
+  "outline": 2.5,
+  "head": 0.96,
+  "build": 1.06,
+  "shading": "two_tone",
+  "ground": {
+   "kind": "earth",
+   "colours": [
+    "#8a7c5a",
+    "#94866a"
+   ]
+  },
+  "time": "dawn",
+  "weather": "clear",
+  "backdrop": {
+   "kind": "river",
+   "sky": [
+    "#8fa9c8",
+    "#f6d6c0"
+   ],
+   "water": "#4a86a6",
+   "glow": "#ffe2c0"
+  },
+  "coin": {
+   "kind": "sack",
+   "colour": "#c9a568",
+   "mark": ""
+  },
+  "font": "slab",
+  "banner": {
+   "colour": "#7a4a2a",
+   "text": "#fff0d0"
+  },
+  "ui": {
+   "bg": "#262a1c",
+   "panel": "#6a6a3a",
+   "card": "#efe6c8",
+   "accent": "#e0b040",
+   "text": "#ece4c4"
+  },
+  "effects": {
+   "spark": "#fff0c0",
+   "dust": "#e6d8b8",
+   "blast": "#ff8a3a",
+   "number": "#ffffff"
+  }
+ },
+ "defenders": {
+  "trader": {
+   "code": "// The trader carries a full grain sack over the back shoulder instead of a sheaf.\nfunction draw(me) {\n  let c = me.c\n  if (me.pose == 'dead') { move(0, me.phase * 8) scale(1 + me.phase * 0.2, 1 - me.phase * 0.6) }\n  let up = me.pose == 'attack' ? (1 - me.phase) * 6 : wave(me.phase) * 1\n  blob([-6, -34 - up, -8, -54 - up, -22, -66 - up, -40, -58 - up, -42, -40 - up, -28, -30 - up], '#cdb27c')\n  outline(0) blob([-12, -38 - up, -13, -54 - up, -22, -60 - up, -20, -40 - up], '#e6d2a2') outline(null)\n  poly([-38, -60 - up, -48, -68 - up, -47, -55 - up], '#cdb27c')\n  line([-39, -60 - up, -42, -53 - up], c.wood, 2.2)\n  figure(me, {gear: 'none', hat: 'cap', mark: '', hand: [13, -40 - up * 0.5]})\n  line([13, -40 - up * 0.5, -4, -47 - up], c.wood, 2)\n  hand(13, -40 - up * 0.5, c.skin)\n}"
+  },
+  "slinger": {
+   "code": "// The slinger holds a sling: it hangs from the hand, and whirls overhead to throw.\nfunction draw(me) {\n  let c = me.c\n  if (me.pose == 'dead') { move(0, me.phase * 8) scale(1 + me.phase * 0.2, 1 - me.phase * 0.6) }\n  let hx = 17\n  let hy = -40\n  let ang = 180 + wave(me.phase) * 14\n  let len = 23\n  if (me.pose == 'attack') { hx = 13 hy = -58 ang = 90 + me.phase * 540 len = 20 }\n  figure(me, {gear: 'none', hat: 'band', mark: '', hand: [hx, hy]})\n  let px = hx + sin(ang) * len\n  let py = hy - cos(ang) * len\n  line([hx, hy, px - 2.5, py], c.paper, 1.5) line([hx, hy, px + 2.5, py], c.paper, 1.5)\n  outline(1.4)\n  ellipse(px, py, 5.5, 3.6, c.wood, ang + 90)\n  if (me.pose != 'attack' || me.phase < 0.6) { circle(px, py, 3.3, '#d8d8d8') }\n  // a pouch of stones at the belt\n  blob([-12, -24, -15, -14, -6, -11, -3, -22], c.wood)\n  outline(0) circle(-10, -23, 2, '#d8d8d8') circle(-6, -23.5, 2, '#bcbcbc')\n}",
+   "shot": {
+    "shape": "ball",
+    "fill": "#d8d8d8",
+    "size": 3
+   }
+  },
+  "spearman": {
+   "hat": "helmet"
+  },
+  "firepot": {
+   "gear": "pot",
+   "hat": "hood",
+   "shot": {
+    "shape": "ball",
+    "fill": "#ff9a3a",
+    "size": 6,
+    "trail": "#ffd27a"
+   }
+  }
+ },
+ "attackers": {
+  "rider": {
+   "gear": "spear",
+   "hat": "band",
+   "code": "// The rider comes on a pony: the kit's figure, made smaller, sits on a horse drawn here.\nfunction draw(me) {\n  let c = me.c\n  let w = me.pose == 'walk' ? wave(me.phase) : 0\n  let nod = me.pose == 'attack' ? wave(me.phase) * 4 : w * 1.5\n  let hc = '#7b5a3c'\n  if (me.pose == 'dead') { move(me.phase * 8, 0) turn(me.phase * 70) }\n  shadow(31)\n  stick([-15 + w * 6, -24, -17 + w * 11, -1], dark(hc, 0.4), 5) stick([15 - w * 6, -24, 17 - w * 11, -1], dark(hc, 0.4), 5)\n  blob([-30, -34, -40, -30, -42, -14, -36, -18, -30, -28], dark(hc, 0.5))\n  push() move(-5, -27) scale(0.8) figure(me, {}) pop()\n  blob([-29, -31, -25, -45, 0, -47, 18, -45, 25, -31, 15, -20, -19, -20], hc)\n  outline(0) blob([-20, -42, 0, -45, 16, -43, 10, -37, -16, -37], lite(hc, 0.25)) outline(null)\n  blob([13, -40, 22, -62 + nod, 33, -70 + nod, 45, -60 + nod, 44, -52 + nod, 33, -52 + nod, 25, -32], hc)\n  poly([28, -67 + nod, 29, -77 + nod, 34, -68 + nod], hc)\n  outline(0) circle(36, -62 + nod, 1.8, c.ink) blob([14, -42, 21, -62 + nod, 27, -66 + nod, 22, -52 + nod, 19, -38], dark(hc, 0.55)) outline(null)\n  rect(-13, -48, 17, 9, c.fill, 3)\n  stick([-19 - w * 6, -22, -21 - w * 11, -1], hc, 5.5) stick([19 + w * 6, -22, 22 + w * 11, -1], hc, 5.5)\n  outline(0) for (let x of [-21 - w * 11, 22 + w * 11]) { ellipse(x, -1, 4.5, 2.6, c.ink) }\n}"
+  },
+  "bearer": {
+   "gear": "sword",
+   "hat": "helmet"
+  },
+  "brute": {
+   "gear": "axe",
+   "hat": "hood"
+  }
+ },
+ "scene": {
+  "code": "// Stepping stones and reeds where the road meets the water side of the board.\nfunction draw_scene(me) {\n  for (let r of [0.2, 1.1, 2.3, 3.2, 4.4]) {\n    let p = spot(me.cols + 1.25 + rand() * 0.3, r)\n    push() move(p[0], p[1]) scale(p[2])\n    outline(1.5) ellipse(0, 0, 13 + rand() * 6, 5, '#a9a294') outline(0) ellipse(2, -1.5, 8, 2, '#c9c2b4')\n    pop()\n  }\n  for (let col of [0.4, 2.8, 5.6, 8.3]) {\n    let q = spot(col, -0.12)\n    push() move(q[0], q[1]) scale(q[2])\n    for (let x of [-8, -3, 2, 7, 11]) { line([x, 0, x + rand() * 6 - 3, -18 - rand() * 12], '#6f8a3e', 2) }\n    outline(1) ellipse(2, -26, 2.2, 6, '#6e4a2a') ellipse(-7, -22, 2, 5, '#6e4a2a')\n    pop()\n  }\n}"
+ }
+}

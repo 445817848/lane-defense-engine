@@ -1,0 +1,16 @@
+{
+  "name": "Lane defense",
+  "short_name": "Lane defense",
+  "description": "Hold the lanes: place defenders, pick up the grain, stop the raiders.",
+  "start_url": "../index.html",
+  "scope": "../",
+  "display": "standalone",
+  "orientation": "landscape",
+  "background_color": "#20241c",
+  "theme_color": "#20241c",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

@@ -1,0 +1,32 @@
+{
+ "id": "field_loop",
+ "name": "Endless loop",
+ "for": "field",
+ "kit": "kit_storybook",
+ "note": "Compiles, so the loader accepts it. The farmer's code never ends, the archer's draws far outside its box, the raider's breaks while walking: all three must become plain tokens while the game goes on.",
+ "style": {
+  "palette": {
+   "ink": "#402010"
+  },
+  "coin": {
+   "kind": "sack",
+   "colour": "#c9a568"
+  }
+ },
+ "defenders": {
+  "farmer": {
+   "code": "function draw(me) {\n  let n = 0\n  while (true) { n = n + 1 }\n}"
+  },
+  "archer": {
+   "code": "function draw(me) { circle(900, -900, 40, me.c.fill) }"
+  },
+  "pikeman": {
+   "code": "function draw(me) { shadow(20) blob([-16, 0, -12, -50, 12, -50, 16, 0], me.c.fill) head(me, 2, -58, 13, {hat: 'helmet'}) }"
+  }
+ },
+ "attackers": {
+  "raider": {
+   "code": "function draw(me) {\n  if (me.pose == 'walk') { circle(0, -30, 20, 'red') }\n  figure(me, {})\n}"
+  }
+ }
+}

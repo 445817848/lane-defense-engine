@@ -1,0 +1,350 @@
+{
+ "id": "odd",
+ "name": "The odd company",
+ "story": "Nobody else would come. Two plain bowmen, and seven defenders and three raiders that each run their own small program.",
+ "currency": "Grain",
+ "start": 225,
+ "trickle": {
+  "amount": 25,
+  "every": 10
+ },
+ "ground": [
+  "#6a7a46",
+  "#748650"
+ ],
+ "defenders": {
+  "miller": {
+   "name": "Miller",
+   "cost": 50,
+   "hp": 60,
+   "note": "grinds 25 grain every 12 s",
+   "look": {
+    "fill": "#e6c84a",
+    "mark": "M",
+    "gear": "sheaf",
+    "hat": "straw"
+   },
+   "abilities": [
+    {
+     "type": "produce",
+     "amount": 25,
+     "every": 12
+    }
+   ]
+  },
+  "bowman": {
+   "name": "Bowman",
+   "cost": 100,
+   "hp": 60,
+   "note": "plain shooter: shoots down its lane",
+   "look": {
+    "fill": "#4a90c8",
+    "mark": "B",
+    "gear": "bow",
+    "hat": "hood"
+   },
+   "abilities": [
+    {
+     "type": "shoot",
+     "dmg": 20,
+     "reload": 1.4
+    }
+   ]
+  },
+  "quickbow": {
+   "name": "Quick bow",
+   "cost": 175,
+   "hp": 60,
+   "note": "plain shooter, twice as fast",
+   "look": {
+    "fill": "#3ac0b0",
+    "mark": "Q",
+    "gear": "longbow",
+    "hat": "band"
+   },
+   "abilities": [
+    {
+     "type": "shoot",
+     "dmg": 20,
+     "reload": 0.7
+    }
+   ]
+  },
+  "apprentice": {
+   "name": "Apprentice",
+   "cost": 75,
+   "hp": 60,
+   "note": "shoots; grows stronger with time",
+   "look": {
+    "fill": "#7ab0e0",
+    "mark": "a",
+    "gear": "bow",
+    "hat": "cap"
+   },
+   "think": 1.5,
+   "code": "// Weak at first; every 6 s on the field its shot gets 1 stronger, up to 45.\nfunction think(me) {\n  let power = min(45, 12 + floor(me.age / 6))\n  for (let f of foes_in(me.row)) {\n    if (f.x > me.x) { shoot(power) return }\n  }\n}"
+  },
+  "briar": {
+   "name": "Briar",
+   "cost": 50,
+   "hp": 320,
+   "note": "blocks; hurts whoever bites it",
+   "look": {
+    "fill": "#4a7a3a",
+    "mark": "b",
+    "shape": "square"
+   },
+   "code": "// Whoever bites it is hurt back.\nfunction bitten(me, foe) { hurt(foe, 13, 'thorn') }"
+  },
+  "beekeeper": {
+   "name": "Beekeeper",
+   "cost": 150,
+   "hp": 60,
+   "note": "bees sting within 4 cells, any lane",
+   "look": {
+    "fill": "#f0a82a",
+    "mark": "K",
+    "gear": "hive",
+    "hat": "straw"
+   },
+   "think": 1.5,
+   "code": "// The bees ignore lanes, but only fly so far: they sting the raider closest to the fence\n// among those within 4 cells of the hive.\nfunction think(me) {\n  let best = null\n  for (let f of foes()) {\n    let dx = f.x - me.x\n    let dy = f.row - me.row\n    if (sqrt(dx * dx + dy * dy) <= 4 && (best == null || f.x < best.x)) { best = f }\n  }\n  if (best != null) { trail(best) hurt(best, 22, 'sting') spark(best.row, best.x, 0.25) }\n}"
+  },
+  "scarecrow": {
+   "name": "Scarecrow",
+   "cost": 75,
+   "hp": 600,
+   "note": "pulls raiders in from lanes beside",
+   "look": {
+    "fill": "#c89a5a",
+    "mark": "S",
+    "gear": "staff",
+    "hat": "straw"
+   },
+   "think": 1,
+   "code": "// Raiders in the lanes beside it cannot resist: they step over into its lane.\nfunction think(me) {\n  for (let f of foes()) {\n    if (abs(f.row - me.row) == 1 && f.x > me.x && f.x < me.x + 3.5) { lure(f, me.row) }\n  }\n}"
+  },
+  "bell": {
+   "name": "Bell ringer",
+   "cost": 125,
+   "hp": 80,
+   "note": "throws raiders ahead of it back",
+   "look": {
+    "fill": "#b8a0d8",
+    "mark": "R",
+    "gear": "bell",
+    "hat": "hood"
+   },
+   "think": 1,
+   "code": "// Rings when raiders are close: throws them back and stuns them, then needs 7 s of rest.\nfunction think(me) {\n  if (me.mem.rest > 0) { me.mem.rest = me.mem.rest - 1 return }\n  let hit = 0\n  for (let f of foes()) {\n    if (abs(f.row - me.row) <= 1 && f.x > me.x - 0.5 && f.x < me.x + 4) { push(f, 1.4) slow(f, 0, 1.5) hit = hit + 1 }\n  }\n  if (hit > 0) { say('DONG') me.mem.rest = 7 }\n}"
+  },
+  "cook": {
+   "name": "Cook",
+   "cost": 100,
+   "hp": 60,
+   "note": "heals a hurt neighbour",
+   "look": {
+    "fill": "#f0f0e8",
+    "mark": "C",
+    "gear": "ladle",
+    "hat": "cap"
+   },
+   "think": 3,
+   "code": "// Feeds the most hurt defender within two cells.\nfunction think(me) {\n  let worst = null\n  for (let u of units()) {\n    if (u.id != me.id && u.hp < u.max && abs(u.row - me.row) <= 1 && abs(u.col - me.col) <= 2) {\n      if (worst == null || u.hp / u.max < worst.hp / worst.max) { worst = u }\n    }\n  }\n  if (worst != null) { heal(worst, 90) say('soup') }\n}"
+  },
+  "dice": {
+   "name": "Dice man",
+   "cost": 50,
+   "hp": 50,
+   "note": "coin, blast or nothing",
+   "look": {
+    "fill": "#d85a8a",
+    "mark": "?",
+    "gear": "dice",
+    "hat": "band"
+   },
+   "code": "// A gamble, decided the moment it is put down.\nfunction placed(me) {\n  let r = rand()\n  if (r < 0.4) { drop(150) say('WIN') }\n  else if (r < 0.8) {\n    for (let f of foes()) { if (abs(f.row - me.row) <= 1 && abs(f.x - me.x) <= 1.8) { hurt(f, 350, 'blast') } }\n    spark(me.row, me.x, 1.8) say('BOOM')\n  } else { say('dud') }\n  die()\n}"
+  }
+ },
+ "attackers": {
+  "marauder": {
+   "name": "Marauder",
+   "hp": 100,
+   "speed": 0.25,
+   "bite": 20,
+   "look": {
+    "fill": "#b83a2e",
+    "r": 22,
+    "gear": "axe",
+    "hat": "none"
+   }
+  },
+  "dasher": {
+   "name": "Dasher",
+   "hp": 60,
+   "speed": 0.5,
+   "bite": 15,
+   "look": {
+    "fill": "#e07a2e",
+    "r": 17,
+    "gear": "sword",
+    "hat": "band"
+   }
+  },
+  "hulk": {
+   "name": "Hulk",
+   "hp": 260,
+   "speed": 0.2,
+   "bite": 30,
+   "look": {
+    "fill": "#6e2a2a",
+    "r": 28,
+    "plate": true,
+    "gear": "club",
+    "hat": "helmet"
+   }
+  },
+  "thief": {
+   "name": "Thief",
+   "hp": 90,
+   "speed": 0.36,
+   "bite": 10,
+   "look": {
+    "fill": "#3a3a4a",
+    "r": 18,
+    "gear": "sack",
+    "hat": "hood"
+   },
+   "think": 0.5,
+   "code": "// Takes any coin it walks past.\nfunction think(me) {\n  for (let d of drops()) {\n    if (d.row == me.row && abs(d.x - me.x) < 1.1) { take(d) say('mine!') }\n  }\n}"
+  },
+  "drummer": {
+   "name": "Drummer",
+   "hp": 140,
+   "speed": 0.22,
+   "bite": 15,
+   "look": {
+    "fill": "#c8a02e",
+    "r": 23,
+    "gear": "drum",
+    "hat": "cap"
+   },
+   "think": 1,
+   "code": "// Its drum hurries every raider within 3.5 cells, in its lane and the lanes beside: they\n// walk and bite 1.7 times as fast for as long as they can hear it.\nfunction think(me) {\n  let heard = 0\n  for (let f of foes()) {\n    if (f.id != me.id && abs(f.row - me.row) <= 1 && abs(f.x - me.x) < 3.5) { slow(f, 1.7, 1.4) heard = heard + 1 }\n  }\n  if (heard > 0) { say('♪') }\n}"
+  },
+  "brood": {
+   "name": "Brood",
+   "hp": 180,
+   "speed": 0.2,
+   "bite": 25,
+   "look": {
+    "fill": "#5a6a3a",
+    "r": 27,
+    "gear": "none",
+    "hat": "none"
+   },
+   "code": "// When it falls, three mites crawl out.\nfunction died(me) {\n  spawn('mite', me.row, me.x) spawn('mite', me.row, me.x + 0.45) spawn('mite', me.row, me.x + 0.9)\n  say('crack')\n}"
+  },
+  "mite": {
+   "name": "Mite",
+   "hp": 30,
+   "speed": 0.45,
+   "bite": 8,
+   "look": {
+    "fill": "#8aa04a",
+    "r": 11,
+    "gear": "none",
+    "hat": "none"
+   }
+  }
+ },
+ "waves": {
+  "phases": [
+   {
+    "from": 25,
+    "to": 70,
+    "every": 11,
+    "mix": {
+     "marauder": 1
+    }
+   },
+   {
+    "from": 70,
+    "to": 110,
+    "every": 5.5,
+    "mix": {
+     "marauder": 50,
+     "dasher": 25,
+     "thief": 25
+    }
+   },
+   {
+    "from": 122,
+    "to": 175,
+    "every": 5.0,
+    "mix": {
+     "marauder": 40,
+     "dasher": 15,
+     "thief": 15,
+     "drummer": 8,
+     "brood": 10,
+     "hulk": 8
+    }
+   },
+   {
+    "from": 190,
+    "to": 235,
+    "every": 4.2,
+    "mix": {
+     "marauder": 32,
+     "dasher": 15,
+     "thief": 10,
+     "drummer": 8,
+     "brood": 15,
+     "hulk": 15
+    }
+   }
+  ],
+  "surges": [
+   {
+    "at": 110,
+    "count": 8,
+    "gap": 0.8,
+    "mix": {
+     "marauder": 55,
+     "dasher": 25,
+     "thief": 20
+    }
+   },
+   {
+    "at": 178,
+    "count": 10,
+    "gap": 0.7,
+    "mix": {
+     "marauder": 45,
+     "drummer": 8,
+     "brood": 20,
+     "hulk": 15
+    }
+   }
+  ],
+  "last": {
+   "at": 240,
+   "count": 16,
+   "gap": 0.6,
+   "mix": {
+    "marauder": 35,
+    "dasher": 15,
+    "drummer": 8,
+    "brood": 20,
+    "hulk": 15
+   }
+  }
+ },
+ "music": {
+  "seed": 90210,
+  "tempo": 118,
+  "root": 55,
+  "scale": "mixolydian"
+ }
+}

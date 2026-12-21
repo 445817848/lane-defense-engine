@@ -1,0 +1,32 @@
+{
+  "id": "harbour",
+  "name": "Hold the harbour",
+  "story": "A third story, written only as data to try the loader: pirates land on a narrow quay with four lanes.",
+  "currency": "Silver",
+  "start": 200,
+  "trickle": { "amount": 20, "every": 10 },
+  "board": { "rows": 4, "cols": 10 },
+  "ground": ["#56708a", "#607a94"],
+  "defenders": {
+    "merchant":  { "name": "Merchant",  "cost": 60,  "hp": 50,  "note": "earns 30 silver every 12 s",
+                   "abilities": [ { "type": "produce", "amount": 30, "every": 12 } ] },
+    "marine":    { "name": "Marine",    "cost": 125, "hp": 220, "note": "holds the quay, shoots 2 cells", "look": { "mark": "R", "shape": "square" },
+                   "abilities": [ { "type": "melee", "dps": 18, "reach": 1.0 }, { "type": "shoot", "dmg": 12, "reload": 1.0, "range": 2.5, "shot": { "shape": "ball", "size": 3 } } ] },
+    "ballista":  { "name": "Ballista",  "cost": 200, "hp": 60,  "note": "slow, hits hard, whole lane",
+                   "abilities": [ { "type": "shoot", "dmg": 90, "reload": 3.0, "shot": { "size": 5 } } ] },
+    "net":       { "name": "Net",       "cost": 30,  "hp": 1,   "note": "one use", "blocks": false, "look": { "shape": "pit", "fill": "#2a3a4a" },
+                   "abilities": [ { "type": "trap", "dmg": 120 } ] }
+  },
+  "attackers": {
+    "deckhand": { "name": "Deckhand", "hp": 80,  "speed": 0.3,  "bite": 18 },
+    "boarder":  { "name": "Boarder",  "hp": 140, "speed": 0.4,  "bite": 28 },
+    "captain":  { "name": "Captain",  "hp": 420, "speed": 0.18, "bite": 40, "resist": { "trap": 0.25 }, "look": { "r": 30, "plate": true } }
+  },
+  "waves": {
+    "phases": [
+      { "from": 20,  "to": 80,  "every": 9, "mix": { "deckhand": 1 } },
+      { "from": 80,  "to": 150, "every": 5, "mix": { "deckhand": 60, "boarder": 40 } }
+    ],
+    "last": { "at": 150, "count": 12, "gap": 0.8, "mix": { "boarder": 60, "captain": 25, "deckhand": 15 } }
+  }
+}

@@ -1,0 +1,79 @@
+{
+ "id": "field_storybook",
+ "name": "Storybook",
+ "for": "field",
+ "kit": "kit_storybook",
+ "note": "The default style written out as a style sheet: warm brown ink, plum shadows, cream lights, a summer day by the village, gold coins. Every figure is drawn by kit_storybook.",
+ "style": {
+  "palette": {
+   "ink": "#3a2719",
+   "skin": "#f6d3a8",
+   "skin_foe": "#d6a47a",
+   "legs": "#6a5038",
+   "legs_foe": "#4a3a34",
+   "metal": "#b9bfcc",
+   "wood": "#9a6b3c",
+   "straw": "#e9cd72",
+   "accent": "#f2c63c",
+   "shadow": "#2b1a38",
+   "light": "#fff2c2",
+   "paper": "#fbf1d6",
+   "hair": [
+    "#5a3a22",
+    "#2e241e",
+    "#a0562a",
+    "#c9a24a",
+    "#6e6a66"
+   ]
+  },
+  "outline": 2.2,
+  "head": 1,
+  "build": 1,
+  "shading": "two_tone",
+  "wash": {
+   "colour": "#ffffff",
+   "amount": 0
+  },
+  "ground": {
+   "kind": "grass",
+   "colours": [
+    "#5d7a3c",
+    "#688646"
+   ]
+  },
+  "time": "day",
+  "weather": "clear",
+  "backdrop": {
+   "kind": "village",
+   "sky": [
+    "#7fb0d8",
+    "#f2e2b8"
+   ],
+   "water": "#3c7aa6",
+   "glow": "#fff4c8"
+  },
+  "coin": {
+   "kind": "coin",
+   "colour": "#f5c93a",
+   "mark": ""
+  },
+  "font": "serif",
+  "banner": {
+   "colour": "#b8382c",
+   "text": "#fff3d6"
+  },
+  "ui": {
+   "bg": "#2b2016",
+   "panel": "#8a5a2c",
+   "card": "#f6e8c4",
+   "accent": "#f2c63c",
+   "text": "#f3e6c8"
+  },
+  "effects": {
+   "spark": "#fff3b0",
+   "dust": "#f3ead6",
+   "blast": "#ff7a2a",
+   "number": "#ffffff"
+  }
+ }
+}
