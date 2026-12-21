@@ -1,0 +1,53 @@
+{
+  "id": "jade_gate",
+  "name": "Hold the Jade Gate",
+  "story": "Dusk at the Jade Gate, the last pass before the desert. The caravans pay in jade to keep it shut. Raiders come up the pass: shield men shrug off arrows, climbers cross the wall, and the war ram cares little for spears.",
+  "currency": "Jade",
+  "start": 200,
+  "trickle": { "amount": 25, "every": 10 },
+  "board": { "rows": 5, "cols": 9 },
+  "ground": ["#b89a62", "#c4a66c"],
+  "defenders": {
+    "cutter":   { "name": "Jade cutter", "cost": 50,  "hp": 60,  "note": "cuts 25 jade every 10 s; pick it up",
+                  "look": { "fill": "#58c8a8", "mark": "J", "gear": "dice", "hat": "cap" },
+                  "abilities": [ { "type": "produce", "amount": 25, "every": 10 } ] },
+    "archer":   { "name": "Pass archer", "cost": 100, "hp": 60,  "note": "shoots down its lane",
+                  "look": { "fill": "#4a90c8", "mark": "A", "gear": "longbow", "hat": "hood" },
+                  "abilities": [ { "type": "shoot", "dmg": 20, "reload": 1.4, "shot": { "fill": "#fff6c8", "size": 2, "shape": "line" } } ] },
+    "guard":    { "name": "Gate guard", "cost": 75,  "hp": 300, "note": "holds the lane and stabs",
+                  "look": { "fill": "#b0b4bc", "mark": "G", "gear": "pike", "hat": "helmet" },
+                  "abilities": [ { "type": "melee", "dps": 30, "reach": 1.2 } ] },
+    "netter":   { "name": "Net thrower", "cost": 125, "hp": 60,  "note": "holds a raider to half speed for 4 s",
+                  "look": { "fill": "#e0a03a", "mark": "N", "gear": "ladle", "hat": "straw" },
+                  "abilities": [ { "type": "shoot", "dmg": 8, "reload": 1.6, "range": 4.5, "slow": 0.5, "slowFor": 4, "damage": "net", "shot": { "fill": "#e8e8d8", "size": 5, "shape": "ball" } } ] },
+    "firepot":  { "name": "Fire pot", "cost": 150, "hp": 60,  "note": "burns 3 lanes at once; shield men do not shrug it off",
+                  "look": { "fill": "#e0603a", "mark": "F", "gear": "pot", "hat": "none" },
+                  "abilities": [ { "type": "shoot", "dmg": 30, "reload": 3.0, "splash": 1.2, "damage": "fire", "shot": { "fill": "#ff9a3a", "size": 7, "shape": "ball" } } ] },
+    "rockfall": { "name": "Rockfall", "cost": 25,  "hp": 1,   "note": "one use; works 6 s after it is set", "blocks": false,
+                  "look": { "fill": "#3a3226", "mark": "", "gear": "none", "hat": "none" },
+                  "abilities": [ { "type": "trap", "dmg": 150, "arm": 6 } ] }
+  },
+  "attackers": {
+    "jackal":    { "name": "Jackal",       "hp": 60,  "speed": 0.32, "bite": 12, "look": { "fill": "#c8a02e", "r": 16, "gear": "club" } },
+    "rider":     { "name": "Horse raider", "hp": 90,  "speed": 0.52, "bite": 20, "look": { "fill": "#e07a2e", "r": 20, "gear": "sword", "hat": "band" } },
+    "shieldman": { "name": "Shield man",   "hp": 220, "speed": 0.2,  "bite": 25, "resist": { "shot": 0.4 }, "look": { "fill": "#4a5a8a", "r": 24, "plate": true, "gear": "spear", "hat": "helmet" } },
+    "climber":   { "name": "Wall climber", "hp": 110, "speed": 0.4,  "bite": 20, "leap": true, "look": { "fill": "#8a3a6a", "r": 20, "gear": "pole", "hat": "band" } },
+    "ram":       { "name": "War ram",      "hp": 520, "speed": 0.15, "bite": 55, "resist": { "blade": 0.5 }, "look": { "fill": "#3a2a4a", "r": 32, "gear": "club" } },
+    "warlord":   { "name": "Warlord",      "hp": 900, "speed": 0.14, "bite": 70, "resist": { "blade": 0.5, "fire": 0.5 }, "look": { "fill": "#6e2a2a", "r": 34, "plate": true, "gear": "axe", "hat": "helmet" } }
+  },
+  "waves": {
+    "phases": [
+      { "from": 22,  "to": 70,  "every": 9,   "mix": { "jackal": 1 } },
+      { "from": 70,  "to": 120, "every": 5,   "mix": { "jackal": 40, "rider": 40, "shieldman": 20 } },
+      { "from": 120, "to": 180, "every": 3.5, "mix": { "jackal": 25, "rider": 25, "shieldman": 25, "climber": 25 } },
+      { "from": 180, "to": 235, "every": 2.6, "mix": { "jackal": 15, "rider": 20, "shieldman": 20, "climber": 15, "ram": 10 } }
+    ],
+    "surges": [
+      { "at": 118, "count": 12, "gap": 0.7, "mix": { "jackal": 50, "rider": 30, "shieldman": 20 } },
+      { "at": 176, "count": 16, "gap": 0.6, "mix": { "shieldman": 30, "rider": 30, "climber": 30, "ram": 10 } }
+    ],
+    "last": { "at": 240, "count": 24, "gap": 0.55, "mix": { "shieldman": 25, "rider": 15, "climber": 15, "ram": 20, "warlord": 10 } }
+  },
+  "scene": { "sky": ["#e2a86a", "#f4d9a8"], "backdrop": "hills" },
+  "music": { "seed": 9127, "tempo": 96, "root": 50, "scale": "minor" }
+}
